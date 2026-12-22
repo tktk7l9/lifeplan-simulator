@@ -262,7 +262,7 @@ export function IncomeStep({ onNext }: Props) {
                   displayMin="0万円"
                   displayMax="3,000万円"
                   description={isFreelanceType
-                    ? "経費差引前の年間売上。青色申告特別控除65万円を自動で適用して手取りを計算します"
+                    ? "経費差引前の年間売上。青色申告特別控除65万円（e-Tax で申告する場合）を自動で適用して手取りを計算します。2027年分からは、優良な電子帳簿などの条件を満たすと75万円になりますが、ここでは65万円のまま計算します"
                     : "税込・社会保険料控除前の額面年収"}
                 />
                 <div className="mt-1 text-xs bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 space-y-1">

@@ -138,11 +138,12 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
     ? contributionsFromRecord(pensionRecord)
     : estimatePastContributions({
         age, retirementAge, annualIncome, growthRate: incomeGrowthRate,
-        inEmployeesPension: isEmployeeType(employmentType),
+        inEmployeesPension: isEmployeeType(employmentType), thisYear: startYear,
       });
   let spouseContributions = estimatePastContributions({
     age: spouseAge, retirementAge: effectiveSpouseRetirementAge, annualIncome: spouseAnnualIncome,
     growthRate: spouseIncomeGrowthRate, inEmployeesPension: isEmployeeType(spouseEmploymentType),
+    thisYear: startYear,
   });
   // A homemaker is a category 3 insured person until retirement age: basic pension only
   const homemakerPensionMonthly =
@@ -208,7 +209,7 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
       }
 
       contributions = addContributionYear(
-        contributions, currentAge, isFreelanceWithOfficer ? officerGross : grossPrimary, inEmployeesPension,
+        contributions, currentAge, isFreelanceWithOfficer ? officerGross : grossPrimary, inEmployeesPension, year,
       );
     }
 
@@ -239,7 +240,7 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
       // A career break still counts for the basic pension
       spouseContributions = addContributionYear(
         spouseContributions, spouseCurrentAge!, spouseGross,
-        !inCareerBreak && isEmployeeType(spouseEmploymentType),
+        !inCareerBreak && isEmployeeType(spouseEmploymentType), year,
       );
     } else if (hasSpouse && isSpouseRetired && spouseCurrentAge! >= PENSION_START_AGE) {
       spouseIncome = calcSpousePensionMonthly() * 12;

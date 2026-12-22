@@ -513,8 +513,8 @@ describe("runSimulation: freelance + company officer path", () => {
       })
     );
     expect(r.yearlyData[0].income).toBeCloseTo(566.1198, 4);
-    // Officer pay growing 2% a year from 400, capped at 780 in the last year
-    expect(r.pensionMonthly).toBeCloseTo(16.1928, 4);
+    // Officer pay growing 2% a year from 400 reaches 784 in the last year, under the cap of 900 from 2030
+    expect(r.pensionMonthly).toBeCloseTo(16.1948, 4);
   });
   it("self_employed + officerAnnualIncome takes the same path", () => {
     const r = runSimulation(
@@ -625,7 +625,7 @@ describe("runSimulation: NISA taxable-account fallback", () => {
       })
     );
     expect(r.notes.some((n) => n.includes("NISA"))).toBe(true);
-    expect(r.finalAssets).toBeCloseTo(91071.8497, 4);
+    expect(r.finalAssets).toBeCloseTo(91658.2344, 4);
   });
 });
 

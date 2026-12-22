@@ -7,7 +7,8 @@
 //   Employment insurance: https://www.mhlw.go.jp/content/001692566.pdf
 //   National Pension premium: https://www.nenkin.go.jp/service/kokunen/hokenryo/hokenryo.html
 //   National Health Insurance cap: https://www.mhlw.go.jp/content/12401000/001768124.pdf
-// Later years use the same rules, except where the 2026 law already sets another amount from 2028.
+//   Employees' pension cap, raised in September of 2027, 2028 and 2029: https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000147284_00024.html
+// Later years use the same rules, except where the law already sets another amount.
 
 /** Deductions from income other than the basic, employment, social insurance and iDeCo ones */
 export interface Deductions {
@@ -36,15 +37,25 @@ export interface NetIncome {
   taxableIncome: number;
 }
 
+/**
+ * With e-Tax. From the 2027 tax year it is 75 for filers who also keep "excellent" electronic books or
+ * seamless digital records, which is not assumed: https://www.nta.go.jp/taxes/shiraberu/shinkoku/kojin_jigyo/0026007-003_02.pdf
+ */
 const BLUE_RETURN_DEDUCTION = 65;
 
 const HEALTH_RATE = 0.0495 + 0.00115; // employee's half of 9.9% + 0.23% (child support levy)
 const LONG_TERM_CARE_RATE = 0.0081; // employee's half of 1.62%, from age 40
 const EMPLOYEES_PENSION_RATE = 0.0915;
 const EMPLOYMENT_INSURANCE_RATE = 0.005;
-/** Caps on the standard monthly remuneration, as a yearly amount */
-export const PENSION_REMUNERATION_CAP = 65 * 12;
+/** Cap on the standard monthly remuneration of the health insurance, as a yearly amount */
 const HEALTH_REMUNERATION_CAP = 139 * 12;
+/** The same cap of the employees' pension per month: the new amount applies from September of its year */
+const PENSION_REMUNERATION_CAPS: { fromYear: number; monthly: number }[] = [
+  { fromYear: 2029, monthly: 75 },
+  { fromYear: 2028, monthly: 71 },
+  { fromYear: 2027, monthly: 68 },
+];
+const PENSION_REMUNERATION_CAP_2026 = 65;
 
 const NATIONAL_HEALTH_RATE = 0.08; // rough estimate, it differs by municipality
 const NATIONAL_HEALTH_CAP = { under40: 96, from40: 113 };
@@ -56,6 +67,13 @@ const INCOME_TAX_BANDS: [number, number][] = [
 
 export function currentYear(): number {
   return new Date().getFullYear();
+}
+
+/** Yearly cap on the remuneration that counts for the employees' pension (premiums and benefits) */
+export function pensionRemunerationCap(year: number): number {
+  const capAtYearEnd = (y: number) =>
+    PENSION_REMUNERATION_CAPS.find(({ fromYear }) => y >= fromYear)?.monthly ?? PENSION_REMUNERATION_CAP_2026;
+  return capAtYearEnd(year - 1) * 8 + capAtYearEnd(year) * 4;
 }
 
 /** Progressive income tax including the 2.1% special income tax for reconstruction */
@@ -130,7 +148,7 @@ export function dependentDeduction(childAge: number): Deductions {
 }
 
 /** The insured person's share of the premiums */
-export function calcSocialInsurance({ salary, business, insurance }: EarnedIncome, age: number): number {
+export function calcSocialInsurance({ salary, business, insurance }: EarnedIncome, age: number, year: number): number {
   const total = salary + business;
   if (insurance === "part_time") return total * 0.05; // simplified
   if (insurance === "national") {
@@ -143,7 +161,7 @@ export function calcSocialInsurance({ salary, business, insurance }: EarnedIncom
   const healthRate = HEALTH_RATE + (age >= 40 ? LONG_TERM_CARE_RATE : 0);
   return (
     Math.min(salary, HEALTH_REMUNERATION_CAP) * healthRate +
-    (age < 70 ? Math.min(salary, PENSION_REMUNERATION_CAP) * EMPLOYEES_PENSION_RATE : 0) +
+    (age < 70 ? Math.min(salary, pensionRemunerationCap(year)) * EMPLOYEES_PENSION_RATE : 0) +
     (insurance === "employee" ? salary * EMPLOYMENT_INSURANCE_RATE : 0)
   );
 }
@@ -156,7 +174,7 @@ export function calcTakeHome(
   const gross = earned.salary + earned.business;
   if (gross <= 0) return { net: 0, incomeTax: 0, taxableIncome: 0 };
 
-  const socialInsurance = calcSocialInsurance(earned, age);
+  const socialInsurance = calcSocialInsurance(earned, age, year);
   const totalIncome = calcTotalIncome(earned, year);
   const beforeBasic = totalIncome - socialInsurance - idecoMonthly * 12;
 

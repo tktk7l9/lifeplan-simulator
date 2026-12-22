@@ -248,7 +248,7 @@ export function MonteCarloChart({ data, retirementAge, failureProbability, runs 
       </ResponsiveContainer>
 
       <p className="text-xs text-muted-foreground">
-        ※ パーセンタイルとは: 400回の試行を資産額で並べたときの位置です。10%ileは「400回中40回が下回る悲観的な結果」、50%ileは「ちょうど真ん中の最も代表的な結果」を意味します。収入・支出は基準シナリオと同一で、投資リターンのみ確率的に変動させています。
+        ※ パーセンタイルとは: {runs.toLocaleString("ja-JP")}回の試行を資産額で並べたときの位置です。10%ileは「{runs.toLocaleString("ja-JP")}回中{(runs / 10).toLocaleString("ja-JP")}回が下回る悲観的な結果」、50%ileは「ちょうど真ん中の最も代表的な結果」を意味します。収入・支出は基準シナリオと同一で、投資リターンのみ確率的に変動させています。
       </p>
     </div>
   );

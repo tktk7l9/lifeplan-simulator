@@ -278,7 +278,7 @@ export function InsuranceStep({ onNext }: Props) {
                 </div>
                 <FormControl>
                   <Slider thumbLabel="企業型DC 月額拠出（会社負担含む）"
-                    min={0} max={5.5} step={0.1}
+                    min={0} max={6.2} step={0.1}
                     value={[field.value]}
                     onValueChange={([v]) => field.onChange(v)}
                     className="mb-2"
@@ -286,10 +286,10 @@ export function InsuranceStep({ onNext }: Props) {
                 </FormControl>
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>0万円</span>
-                  <span>5.5万円（上限）</span>
+                  <span>6.2万円（上限）</span>
                 </div>
                 <FormDescription>
-                  会社が拠出する掛金（マッチング拠出含む）。法定上限は月5.5万円です。
+                  会社が拠出する掛金（マッチング拠出含む）。法定上限は月6.2万円です（2026年12月分から）。確定給付年金（DB）などがある会社では、その分だけ上限が下がります。
                 </FormDescription>
                 <FormMessage />
               </FormItem>
