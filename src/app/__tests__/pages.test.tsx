@@ -29,9 +29,9 @@ vi.mock("@/components/simulator/SimulatorApp", () => ({
 
 import HomePage from "../(home)/page";
 import HomeLayout from "../(home)/layout";
-import SimulatorPage from "../simulator/page";
+import SimulatorPage, { metadata as simulatorMetadata } from "../simulator/page";
 import SimulatorLayout from "../simulator/layout";
-import RootLayout from "../layout";
+import RootLayout, { metadata } from "../layout";
 import NotFound from "../not-found";
 import { Providers } from "@/components/providers";
 
@@ -72,6 +72,19 @@ describe("RootLayout", () => {
     // but jsdom tolerates that
     const el = Layout({ children: <span>子</span> });
     expect(el).toBeTruthy();
+  });
+});
+
+describe("share data", () => {
+  // Whatever the root layout sets is inherited by every page, so /simulator was shared as the home page.
+  it("lets each page be shared under its own title and URL", () => {
+    expect(metadata.openGraph?.url).toBe("./");
+    for (const card of [metadata.openGraph, metadata.twitter]) {
+      expect(card).not.toHaveProperty("title");
+      expect(card).not.toHaveProperty("description");
+    }
+    expect(simulatorMetadata.title).toBe("シミュレーター");
+    expect(simulatorMetadata.description).not.toBe(metadata.description);
   });
 });
 

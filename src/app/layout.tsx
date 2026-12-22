@@ -44,21 +44,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? SITE_URL
   ),
+  // No title or description: every page inherits this object, and with them set each page was
+  // shared as the home page. Next fills in the page's own and resolves "./" to its path.
   openGraph: {
     type: "website",
     locale: "ja_JP",
-    url: process.env.NEXT_PUBLIC_SITE_URL ?? SITE_URL,
+    url: "./",
     siteName: "ライフプランシミュレーター",
-    title: "ライフプランシミュレーター — 人生の山頂を目指そう",
-    description:
-      "収入・支出・住宅・ライフイベント・投資を考慮した、100歳まで対応の日本向けライフプランシミュレーター。登録不要・完全無料。",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "ライフプランシミュレーター",
-    description:
-      "収入・支出・住宅・ライフイベント・投資を考慮した、100歳まで対応の日本向けライフプランシミュレーター。登録不要・完全無料。",
-  },
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,
