@@ -11,15 +11,19 @@ const none = { basicYears: 0, employeeIncomeTotal: 0 };
 
 describe("addContributionYear", () => {
   it("counts the basic pension from 20 to 59 and the employees' pension up to 69", () => {
-    expect(addContributionYear(none, 19, 300, true)).toEqual({ basicYears: 0, employeeIncomeTotal: 300 });
-    expect(addContributionYear(none, 20, 300, false)).toEqual({ basicYears: 1, employeeIncomeTotal: 0 });
-    expect(addContributionYear(none, 59, 300, true)).toEqual({ basicYears: 1, employeeIncomeTotal: 300 });
-    expect(addContributionYear(none, 60, 300, true)).toEqual({ basicYears: 0, employeeIncomeTotal: 300 });
-    expect(addContributionYear(none, 70, 300, true)).toEqual(none);
+    expect(addContributionYear(none, 19, 300, true, 2026)).toEqual({ basicYears: 0, employeeIncomeTotal: 300 });
+    expect(addContributionYear(none, 20, 300, false, 2026)).toEqual({ basicYears: 1, employeeIncomeTotal: 0 });
+    expect(addContributionYear(none, 59, 300, true, 2026)).toEqual({ basicYears: 1, employeeIncomeTotal: 300 });
+    expect(addContributionYear(none, 60, 300, true, 2026)).toEqual({ basicYears: 0, employeeIncomeTotal: 300 });
+    expect(addContributionYear(none, 70, 300, true, 2026)).toEqual(none);
   });
 
   it("caps the yearly remuneration at 7.8M yen", () => {
-    expect(addContributionYear(none, 40, 2000, true).employeeIncomeTotal).toBe(780);
+    expect(addContributionYear(none, 40, 2000, true, 2026).employeeIncomeTotal).toBe(780);
+    // The cap goes up in September of 2027 (65 to 68), 2028 (71) and 2029 (75)
+    expect([2027, 2028, 2029, 2030, 2050].map((y) => addContributionYear(none, 40, 2000, true, y).employeeIncomeTotal)).toEqual([
+      792, 828, 868, 900, 900,
+    ]);
   });
 });
 

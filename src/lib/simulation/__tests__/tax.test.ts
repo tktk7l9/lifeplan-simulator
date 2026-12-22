@@ -93,28 +93,36 @@ describe("dependentDeduction", () => {
 });
 
 describe("calcSocialInsurance", () => {
+  it("the cap of the employees' pension rises until 2029, and pay under it costs the same", () => {
+    const premium = (salary: number, year: number) => calcSocialInsurance(employee(salary), 30, year);
+    expect(premium(1000, 2027) - premium(1000, 2026)).toBeCloseTo((792 - 780) * 0.0915, 6);
+    expect(premium(1000, 2030) - premium(1000, 2026)).toBeCloseTo((900 - 780) * 0.0915, 6);
+    expect(premium(1000, 2040)).toBeCloseTo(premium(1000, 2030), 6);
+    expect(premium(700, 2030)).toBeCloseTo(premium(700, 2026), 6);
+  });
+
   const employee = (salary: number) => toEarnedIncome({ main: salary }, "employee");
   const freelance = (income: number) => toEarnedIncome({ main: income }, "freelance");
 
   it("adds the long-term care premium from 40", () => {
-    const diff = calcSocialInsurance(employee(500), 40) - calcSocialInsurance(employee(500), 39);
+    const diff = calcSocialInsurance(employee(500), 40, 2026) - calcSocialInsurance(employee(500), 39, 2026);
     expect(diff).toBeCloseTo(500 * 0.0081, 6);
   });
 
   it("stops the employees' pension at 70", () => {
-    const diff = calcSocialInsurance(employee(500), 69) - calcSocialInsurance(employee(500), 70);
+    const diff = calcSocialInsurance(employee(500), 69, 2026) - calcSocialInsurance(employee(500), 70, 2026);
     expect(diff).toBeCloseTo(500 * 0.0915, 6);
   });
 
   it("charges a side business nothing while the company plan applies", () => {
     const withSide = toEarnedIncome({ main: 500, side: 100 }, "employee");
-    expect(calcSocialInsurance(withSide, 30)).toBeCloseTo(calcSocialInsurance(employee(500), 30), 6);
+    expect(calcSocialInsurance(withSide, 30, 2026)).toBeCloseTo(calcSocialInsurance(employee(500), 30, 2026), 6);
   });
 
   it("stops the National Pension premium at 60 and caps the National Health Insurance", () => {
-    expect(calcSocialInsurance(freelance(500), 59) - calcSocialInsurance(freelance(500), 60)).toBeCloseTo(21.504, 6);
-    expect(calcSocialInsurance(freelance(3000), 39)).toBeCloseTo(96 + 21.504, 6);
-    expect(calcSocialInsurance(freelance(3000), 40)).toBeCloseTo(113 + 21.504, 6);
+    expect(calcSocialInsurance(freelance(500), 59, 2026) - calcSocialInsurance(freelance(500), 60, 2026)).toBeCloseTo(21.504, 6);
+    expect(calcSocialInsurance(freelance(3000), 39, 2026)).toBeCloseTo(96 + 21.504, 6);
+    expect(calcSocialInsurance(freelance(3000), 40, 2026)).toBeCloseTo(113 + 21.504, 6);
   });
 });
 

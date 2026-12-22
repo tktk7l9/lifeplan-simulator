@@ -3,7 +3,7 @@
 // Full basic pension of FY2026 (70,608 yen per month): https://www.nenkin.go.jp/oshirase/taisetu/kojin/2026/202604/0401.html
 // The amounts stay at today's level: neither the basic nor the earnings-related part grows with prices.
 
-import { PENSION_REMUNERATION_CAP } from "./tax";
+import { currentYear, pensionRemunerationCap } from "./tax";
 
 /** Full basic pension per month (40 years of contributions) */
 export const BASIC_PENSION_MONTHLY = 7.0608;
@@ -41,18 +41,19 @@ export function contributionsFromRecord(record: PensionRecord): PensionContribut
   };
 }
 
-/** One more year of contributions at `age` */
+/** One more year of contributions, in the calendar year `year` at `age` */
 export function addContributionYear(
   c: PensionContributions,
   age: number,
   annualIncome: number,
   inEmployeesPension: boolean,
+  year: number,
 ): PensionContributions {
   return {
     basicYears: c.basicYears + (age >= BASIC_START_AGE && age < BASIC_END_AGE ? 1 : 0),
     employeeIncomeTotal:
       c.employeeIncomeTotal +
-      (inEmployeesPension && age < EMPLOYEES_PENSION_END_AGE ? Math.min(annualIncome, PENSION_REMUNERATION_CAP) : 0),
+      (inEmployeesPension && age < EMPLOYEES_PENSION_END_AGE ? Math.min(annualIncome, pensionRemunerationCap(year)) : 0),
   };
 }
 
@@ -67,17 +68,20 @@ export function estimatePastContributions({
   annualIncome,
   growthRate,
   inEmployeesPension,
+  thisYear = currentYear(),
 }: {
   age: number;
   retirementAge: number;
   annualIncome: number;
   growthRate: number;
   inEmployeesPension: boolean;
+  /** Calendar year of the current age */
+  thisYear?: number;
 }): PensionContributions {
   let c: PensionContributions = { basicYears: 0, employeeIncomeTotal: 0 };
   for (let a = BASIC_START_AGE; a < Math.min(age, retirementAge); a++) {
     const income = annualIncome / Math.pow(1 + growthRate / 100, age - a);
-    c = addContributionYear(c, a, income, inEmployeesPension && a >= CAREER_START_AGE);
+    c = addContributionYear(c, a, income, inEmployeesPension && a >= CAREER_START_AGE, thisYear - (age - a));
   }
   return c;
 }
