@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { useStoreSync } from "./useStoreSync";
 import type { SimulationInput } from "@/lib/simulation/types";
 import type { EmploymentType, SpouseEmploymentType } from "@/lib/simulation/types";
-import { calcNetIncome, calcFreelanceOfficerNetIncome } from "@/lib/simulation/calculator";
+import { calcNetIncome, calcFreelanceOfficerNetIncome } from "@/lib/simulation/tax";
 import { NenkinImportDialog } from "@/components/simulator/import/NenkinImportDialog";
 import type { NenkinParseResult } from "@/lib/import/nenkinCSV";
 
@@ -190,12 +190,15 @@ export function IncomeStep({ onNext }: Props) {
   }
 
   function handleNenkinApply(result: NenkinParseResult) {
-    if (result.empMonths > 0 && form.getValues("employmentType") === "self_employed") {
-      form.setValue("employmentType", "employee");
-    }
-    updateInput({});
+    updateInput({
+      pensionRecord: {
+        totalMonths: result.totalMonths,
+        employeeMonths: result.empMonths,
+        avgStandardMonthly: result.avgStandardMonthly,
+      },
+    });
     setNenkinNotice(
-      `厚生年金 ${result.empMonths}ヶ月 / 国民年金 ${result.citizenMonths}ヶ月 ／ 推計年金 ${(result.pensionMonthlyEst / 10000).toFixed(1)}万円/月`
+      `厚生年金 ${result.empMonths}ヶ月 / 国民年金 ${result.citizenMonths}ヶ月 ／ これまでの加入分 ${(result.pensionMonthlyEst / 10000).toFixed(1)}万円/月`
     );
   }
 
@@ -294,7 +297,7 @@ export function IncomeStep({ onNext }: Props) {
                       </div>
                     </>
                   )}
-                  <p className="text-muted-foreground text-[11px]">※ 35歳・iDeCo未反映の概算。シミュレーションは毎年の実年齢で再計算します。</p>
+                  <p className="text-muted-foreground text-[11px]">※ 35歳・iDeCo未反映、2026年の制度による概算。シミュレーションは毎年の実年齢で再計算します。</p>
                 </div>
                 <FormMessage />
               </FormItem>
@@ -306,10 +309,25 @@ export function IncomeStep({ onNext }: Props) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-dashed border-green-300 px-3 py-2.5">
               <p className="text-xs text-green-800">
                 <span className="font-semibold">ねんきんネット CSV 連携（任意）</span>
-                <span className="block text-green-700 mt-0.5">「年金記録照会」のCSVがあれば、加入記録から年金額を推計できます。</span>
+                <span className="block text-green-700 mt-0.5">「年金記録照会」のCSVがあれば、これまでの加入分を実際の記録で計算できます。ない場合は年齢と収入から推計します。</span>
               </p>
               <NenkinImportDialog onApply={handleNenkinApply} />
             </div>
+            {input.pensionRecord && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-green-800">
+                <span>年金の加入記録 {input.pensionRecord.totalMonths}ヶ月分を計算に使っています。</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateInput({ pensionRecord: undefined });
+                    setNenkinNotice(null);
+                  }}
+                  className="underline underline-offset-2 hover:text-green-900"
+                >
+                  記録を使わず推計に戻す
+                </button>
+              </div>
+            )}
             {nenkinNotice && (
               <div className="rounded-lg bg-green-100 border border-green-300 px-3 py-2.5 flex items-start gap-2">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
@@ -318,7 +336,7 @@ export function IncomeStep({ onNext }: Props) {
                 <div>
                   <p className="text-sm font-semibold text-green-800">読み込みました</p>
                   <p className="text-xs text-green-700 mt-0.5">{nenkinNotice}</p>
-                  <p className="text-xs text-green-600/80 mt-0.5">※ 推計は参考値です。年金額の精緻化には雇用形態・年収の正確な入力が重要です。</p>
+                  <p className="text-xs text-green-600/80 mt-0.5">※ この記録に、退職までの今後の加入分を足して年金額を計算します。</p>
                 </div>
                 <button
                   type="button"
@@ -539,7 +557,7 @@ export function IncomeStep({ onNext }: Props) {
                   unit="万円"
                   displayMin="0万円"
                   displayMax="5,000万円"
-                  description="退職時に一括受取する退職金。退職所得控除（勤続年数が長いほど非課税枠大）を適用して計上します。0の場合は計上しません。"
+                  description="退職時に一括受取する退職金。退職所得控除（勤続年数が長いほど非課税枠大。22歳から退職まで勤めたものとして計算）を適用して計上します。0の場合は計上しません。"
                 />
                 <FormMessage />
               </FormItem>

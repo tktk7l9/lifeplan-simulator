@@ -1,3 +1,5 @@
+import type { PensionRecord } from "./pension";
+
 export type Gender = "male" | "female";
 
 export type EducationPath = "public" | "private" | "mix";
@@ -141,6 +143,9 @@ export interface SimulationInput {
   // Freelance + officer income (freelancer who is also a company officer)
   officerAnnualIncome: number;          // officer compensation (10k yen/year) — when a freelancer / self-employed person is also a company officer
   officerIncomeGrowthRate: number;      // annual growth rate of officer compensation (%)
+
+  // Pension contributions so far, imported from a ねんきんネット CSV (estimated from age and income if absent)
+  pensionRecord?: PensionRecord;
 }
 
 export interface YearlyData {
@@ -160,6 +165,10 @@ export interface YearlyData {
   savingsAssets: number;
   propertyValue?: number;
   pensionEstimate?: number;
+  /** Added to savings outside netCashFlow: retirement allowance (+), down payment (−) */
+  lumpSum: number;
+  /** Annual return (%) applied to the investment assets this year */
+  investmentReturnRate: number;
 }
 
 export interface MonteCarloDataPoint {

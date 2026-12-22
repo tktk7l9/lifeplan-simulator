@@ -1,5 +1,5 @@
 import type { SimulationInput, MonteCarloResult, MonteCarloDataPoint } from "./types";
-import { runSimulation } from "./calculator";
+import { runSimulation, SAVINGS_INTEREST_RATE } from "./calculator";
 
 // Box-Muller transform for normal random variable
 function randn(mean: number, std: number): number {
@@ -22,16 +22,18 @@ export function runMonteCarlo(input: SimulationInput, runs = 400): MonteCarloRes
   const baseResult = runSimulation(input);
   const ages = baseResult.yearlyData.map((d) => d.age);
 
-  // Volatility: σ ≈ expected_return * 2.2, capped at 18%
-  const expectedReturn = input.investmentReturnRate;
-  const sigma = Math.min(18, Math.max(5, expectedReturn * 2.2));
+  // Each year is drawn around the return the main calculation uses for that year.
+  // Volatility: σ ≈ expected_return * 2.2, between 5% and 18%
+  const sigmaOf = (expectedReturn: number) => Math.min(18, Math.max(5, expectedReturn * 2.2));
 
   // Track assets at each age across all runs
   const assetsByAge: number[][] = ages.map(() => []);
 
   for (let run = 0; run < runs; run++) {
     // Each run uses the same base simulation but with stochastic annual returns
-    const annualReturns = ages.map(() => randn(expectedReturn, sigma));
+    const annualReturns = baseResult.yearlyData.map((d) =>
+      randn(d.investmentReturnRate, sigmaOf(d.investmentReturnRate)),
+    );
 
     // Same as the main calculation: the corporate DC balance is added to investment assets
     let savingsAssets = input.currentSavings;
@@ -69,7 +71,7 @@ export function runMonteCarlo(input: SimulationInput, runs = 400): MonteCarloRes
       }
       investmentAssets = Math.max(0, investmentAssets);
 
-      savingsAssets = savingsAssets + netCashFlow;
+      savingsAssets = savingsAssets + netCashFlow + base.lumpSum;
       if (!isRetired) savingsAssets -= totalMonthlyInvestment * 12;
 
       if (savingsAssets < 0 && investmentAssets > 0) {
@@ -77,6 +79,7 @@ export function runMonteCarlo(input: SimulationInput, runs = 400): MonteCarloRes
         investmentAssets -= draw;
         savingsAssets += draw;
       }
+      if (savingsAssets > 0) savingsAssets += savingsAssets * SAVINGS_INTEREST_RATE;
 
       const cumulativeAssets = Math.max(0, savingsAssets) + investmentAssets;
       assetsByAge[i].push(cumulativeAssets);

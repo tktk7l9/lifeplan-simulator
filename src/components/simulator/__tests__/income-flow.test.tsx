@@ -42,7 +42,7 @@ async function pressKey(el: HTMLElement, key: string, times = 1) {
 }
 
 describe("pension CSV import (ねんきんネット)", () => {
-  it("applying a record shows what was read, switches 自営業 to an employee, and the notice can be dismissed", async () => {
+  it("applying a record shows what was read, stores it for the pension without touching the employment type, and can be undone", async () => {
     setInput({ employmentType: "self_employed" });
     render(<IncomeStep onNext={() => {}} />);
 
@@ -58,12 +58,17 @@ describe("pension CSV import (ねんきんネット)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText("読み込みました")).toBeTruthy();
     expect(screen.getByText(/厚生年金 156ヶ月 \/ 国民年金 24ヶ月/)).toBeTruthy();
-    const employment = screen.getByRole("radiogroup", { name: "雇用形態" });
-    expect(within(employment).getByRole("radio", { name: /^会社員厚生年金あり/ }).getAttribute("aria-checked")).toBe("true");
-    await waitFor(() => expect(store().employmentType).toBe("employee"));
+    // The record says how the past years were insured, not how the person works today
+    expect(store().employmentType).toBe("self_employed");
+    expect(store().pensionRecord).toEqual({ totalMonths: 180, employeeMonths: 156, avgStandardMonthly: 300000 });
 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "閉じる" })); });
     expect(screen.queryByText("読み込みました")).toBeNull();
+
+    expect(screen.getByText("年金の加入記録 180ヶ月分を計算に使っています。")).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "記録を使わず推計に戻す" })); });
+    expect(store().pensionRecord).toBeUndefined();
+    expect(screen.queryByText(/年金の加入記録/)).toBeNull();
   });
 });
 

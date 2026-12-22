@@ -165,6 +165,34 @@ function toFullInput(input: Partial<SimulationInput>): SimulationInput {
     officerAnnualIncome: input.officerAnnualIncome ?? 0,
     officerIncomeGrowthRate: input.officerIncomeGrowthRate ?? 0,
     useAgeBasedSpendingCurve: input.useAgeBasedSpendingCurve ?? true,
+    pensionRecord: input.pensionRecord,
+  };
+}
+
+/**
+ * Bump when the calculation changes: results stored in the browser were computed by the old one, so
+ * the open result and the saved simulations are recomputed from their input.
+ */
+const CALCULATION_VERSION = 1;
+
+function migrateStore(persisted: unknown): Partial<SimulationStore> {
+  const state = (persisted ?? {}) as Partial<SimulationStore>;
+  const recompute = (input: Partial<SimulationInput>): SimulationResult | null => {
+    try {
+      return runSimulation(toFullInput(input));
+    } catch {
+      return null;
+    }
+  };
+  const result = state.result && state.input ? recompute(state.input) : null;
+  return {
+    ...state,
+    result,
+    resultKey: result && state.input ? inputKey(state.input) : null,
+    savedSimulations: (state.savedSimulations ?? []).map((sim) => ({
+      ...sim,
+      result: recompute(sim.input) ?? sim.result,
+    })),
   };
 }
 
@@ -278,6 +306,8 @@ export const useSimulationStore = create<SimulationStore>()(
     }),
     {
       name: "lifeplan-simulator-store",
+      version: CALCULATION_VERSION,
+      migrate: migrateStore,
       // Keep what the user typed across reloads (SHIG 38, 97). The result is recomputed on demand.
       partialize: (state) => ({
         savedSimulations: state.savedSimulations,

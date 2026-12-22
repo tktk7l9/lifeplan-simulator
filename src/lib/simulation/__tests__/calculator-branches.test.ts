@@ -2,15 +2,21 @@
 // old-age costs and other paths that split by input combination are each pinned to exact amounts, one at a time.
 // The neighboring calculator.test.ts covers structural invariants (year count, monotonicity, consistency).
 //
-// Values were measured as of 2026-09-12. When the tax rules or assumptions are changed on purpose, this file failing
+// Values follow the rules of 2026 (updated 2026-12-22; the take-home pay tables were also computed by a separate
+// implementation from the official quick-calculation tables). When the tax rules or assumptions are changed on purpose, this file failing
 // confirms that "the change took effect", so review the diff before updating.
 // (This file used to be named calculator-coverage.test.ts and was a list of
 //   `expect(...).toBeGreaterThan(0)` that merely hit branches. The branches ran, but it passed even if amounts doubled or halved,
 //   so it was replaced with exact-amount locks.)
 
 import { describe, it, expect } from "vitest";
-import { calcNetIncome, calcFreelanceOfficerNetIncome, runSimulation } from "../calculator";
+import { runSimulation as simulate } from "../calculator";
+import { calcNetIncome, calcFreelanceOfficerNetIncome } from "../tax";
 import type { SimulationInput, ChildInfo, LifeEvent } from "../types";
+
+// The deductions depend on the calendar year, so every run starts in 2026
+const YEAR = 2026;
+const runSimulation = (input: SimulationInput) => simulate(input, YEAR);
 
 function baseInput(overrides: Partial<SimulationInput> = {}): SimulationInput {
   return {
@@ -77,57 +83,64 @@ function baseInput(overrides: Partial<SimulationInput> = {}): SimulationInput {
  * deduction, 3 tiers of the basic deduction…). They hit the branches, but all passed even with `return 1`, so take-home pay doubling
  * or halving went unnoticed. Only pinning exact amounts in a table makes amount regressions fail.
  *
- * Units are 10k yen/year. Values are measured from the implementation as of 2026-09-12. When the tax rules are changed on purpose,
+ * Units are 10k yen/year. When the tax rules are changed on purpose,
  * update these deliberately (the diff appearing is itself the confirmation that the change "took effect").
  */
 describe("calcNetIncome: take-home pay by employment type and income band (current behavior lock)", () => {
   it.each<[string, number, string, number, number]>([
-    ["公務員",                 600, "civil_servant",      30, 461.8620],
-    ["会社員兼フリーランス",   600, "employee_freelance", 30, 461.8620],
-    ["自営業（厚生年金なし）", 500, "self_employed",      30, 383.0489],
-    ["フリーランス",           500, "freelance",          30, 383.0489],
-    ["パート",                 200, "part_time",          30, 177.8692],
-    // Employment income deduction boundaries: 180 / 360 / 660 / 850 / cap
-    ["給与所得控除 180万境界",  180, "employee",          30, 148.3558],
-    ["給与所得控除 360万境界",  360, "employee",          30, 285.7318],
-    ["給与所得控除 660万境界",  660, "employee",          30, 504.1581],
-    ["給与所得控除 850万境界",  850, "employee",          30, 623.0367],
-    ["給与所得控除 上限超",    1500, "employee",          30, 985.0592],
+    ["公務員",                 600, "civil_servant",      30, 465.8110],
+    ["会社員兼フリーランス",   600, "employee_freelance", 30, 465.8110],
+    ["自営業（厚生年金なし）", 500, "self_employed",      30, 387.3856],
+    ["フリーランス",           500, "freelance",          30, 387.3856],
+    ["パート",                 200, "part_time",          30, 181.5874],
+    // Employment income deduction boundaries: 220 (minimum) / 360 / 660 / 850 / cap
+    ["給与所得控除 最低額",     220, "employee",          30, 179.5728],
+    ["給与所得控除 180万境界",  180, "employee",          30, 149.3617],
+    ["給与所得控除 360万境界",  360, "employee",          30, 287.2807],
+    ["給与所得控除 660万境界",  660, "employee",          30, 509.0655],
+    ["給与所得控除 850万境界",  850, "employee",          30, 629.3058],
+    ["給与所得控除 上限超",    1500, "employee",          30, 1024.1330],
     // Top progressive tax bracket (over 40M yen, 45% band)
-    ["45%帯",                 5000, "employee",          50, 2462.6720],
-    // The 3 tapering tiers of the basic deduction (2400 / 2450 / over 2500)
-    ["基礎控除 2400超",       2450, "employee",          40, 1419.7995],
-    ["基礎控除 2450超",       2480, "employee",          40, 1424.1478],
-    ["基礎控除 2500超",       2600, "employee",          40, 1465.9442],
+    ["45%帯",                 5000, "employee",          50, 2715.3868],
+    // The tiers of the basic deduction go by total income (salary − 195), so they start at 2,595 of salary
+    ["給与 2450",             2450, "employee",          40, 1528.8685],
+    ["給与 2480",             2480, "employee",          40, 1543.5427],
+    ["基礎控除 所得2400超",   2600, "employee",          40, 1588.5878],
+    ["基礎控除 所得2430超",   2640, "employee",          40, 1608.1534],
+    ["基礎控除 所得2490超",   2690, "employee",          40, 1624.6761],
+    ["基礎控除 所得2500超",   2800, "employee",          40, 1670.4474],
+    ["住民税非課税",           100, "part_time",         40, 95.0000],
+    ["国保の上限（40歳〜）",  1500, "freelance",         45, 978.7855],
+    ["60歳以降は国民年金なし", 500, "freelance",         62, 404.5437],
   ])("%s: 年収%d万 / %s / %d歳 → 手取り %s万", (_label, gross, type, age, expected) => {
-    expect(calcNetIncome(gross, type, age)).toBeCloseTo(expected, 3);
+    expect(calcNetIncome(gross, type, age, 0, undefined, YEAR)).toBeCloseTo(expected, 3);
   });
 
-  it("large additionalDeductions raise take-home pay (boundary below the basic deduction)", () => {
-    const no = calcNetIncome(600, "employee", 30, 0, 0);
-    const yes = calcNetIncome(600, "employee", 30, 0, 100);
+  it("large deductions raise take-home pay", () => {
+    const no = calcNetIncome(600, "employee", 30, 0);
+    const yes = calcNetIncome(600, "employee", 30, 0, { incomeTax: 100, residentTax: 100 });
     expect(yes).toBeGreaterThan(no);
   });
 });
 
 describe("calcFreelanceOfficerNetIncome: business income + officer compensation (役員報酬) (current behavior lock)", () => {
   it.each<[string, number, number, number, number]>([
-    ["役員報酬のみ（事業0）",      0, 500, 35, 389.5597],
+    ["役員報酬のみ（事業0）",      0, 500, 35, 394.9963],
     // Employment income deduction boundaries on the officer compensation side
-    ["役員 180万境界",           100, 180, 30, 243.0691],
-    ["役員 360万境界",           100, 360, 30, 380.4451],
-    ["役員 660万境界",           100, 660, 30, 593.5111],
-    ["役員 850万境界",           100, 850, 30, 712.3897],
-    ["役員 上限超",              100, 1500, 30, 1069.7666],
-    ["45%帯",                   2000, 3000, 50, 2634.3732],
+    ["役員 180万境界",           100, 180, 30, 246.0891],
+    ["役員 360万境界",           100, 360, 30, 383.5221],
+    ["役員 660万境界",           100, 660, 30, 597.9701],
+    ["役員 850万境界",           100, 850, 30, 720.5950],
+    ["役員 上限超",              100, 1500, 30, 1113.0635],
+    ["45%帯",                   2000, 3000, 50, 2762.7648],
     // The 3 tiers of the basic deduction (total income ≤2400 / ≤2450 / ≤2500 / above)
-    ["基礎控除 48万段",         1000, 1000, 40, 1330.5525],
-    ["基礎控除 32万段",         1200, 1230, 40, 1535.1354],
-    ["基礎控除 16万段",         1240, 1240, 40, 1550.8259],
-    ["基礎控除 0 段",           1200, 1300, 40, 1556.1273],
-    ["基礎控除 0 段（事業増）", 1300, 1300, 40, 1597.1529],
+    ["基礎控除 48万段",         1000, 1000, 40, 1347.9904],
+    ["基礎控除 32万段",         1200, 1230, 40, 1570.7547],
+    ["基礎控除 16万段",         1240, 1240, 40, 1595.0458],
+    ["基礎控除 0 段",           1200, 1300, 40, 1603.1450],
+    ["基礎控除 0 段（事業増）", 1300, 1300, 40, 1652.3050],
   ])("%s: 事業%d万 + 役員%d万 / %d歳 → 手取り %s万", (_label, business, officer, age, expected) => {
-    expect(calcFreelanceOfficerNetIncome(business, officer, age)).toBeCloseTo(expected, 3);
+    expect(calcFreelanceOfficerNetIncome(business, officer, age, 0, undefined, YEAR)).toBeCloseTo(expected, 3);
   });
 
   it("the higher social insurance premium from age 40 is reflected in take-home pay", () => {
@@ -146,7 +159,7 @@ describe("runSimulation: housing type branches", () => {
     expect(y.propertyValue).toBe(4000);
   });
 
-  it("housingType=buy: no rent before purchaseAge, mortgage after purchase", () => {
+  it("housingType=buy: no housing cost before purchaseAge without rent, mortgage after purchase", () => {
     const r = runSimulation(
       baseInput({
         currentSavings: 2000,
@@ -200,7 +213,7 @@ describe("runSimulation: housing type branches", () => {
     );
     // In the 5th year after purchase (age 40) the credit applies → total income should exceed take-home pay
     const at40 = r.yearlyData.find((d) => d.age === 40)!;
-    expect(at40.income).toBeCloseTo(591.111, 4);
+    expect(at40.income).toBeCloseTo(592.582, 4);
   });
 
   it("works with a 0% mortgageRate", () => {
@@ -265,8 +278,8 @@ describe("runSimulation: children's education cost branches", () => {
         annualIncome: 700,
       })
     );
-    expect(withTeen.yearlyData[0].income).toBeCloseTo(535.9531, 4);
-    expect(withCollege.yearlyData[0].income).toBeCloseTo(541.0056, 4);
+    expect(withTeen.yearlyData[0].income).toBeCloseTo(535.9715, 4);
+    expect(withCollege.yearlyData[0].income).toBeCloseTo(539.724, 4);
   });
 });
 
@@ -275,7 +288,7 @@ describe("runSimulation: spouse patterns", () => {
     const r = runSimulation(
       baseInput({ hasSpouse: true, spouseAge: 30, spouseEmploymentType: "homemaker" })
     );
-    expect(r.spousePensionMonthly).toBeCloseTo(6.8, 4);
+    expect(r.spousePensionMonthly).toBeCloseTo(7.0608, 4);
   });
 
   it("employee spouse: employees' pension after retirement", () => {
@@ -288,7 +301,8 @@ describe("runSimulation: spouse patterns", () => {
         spouseIncomeGrowthRate: 1,
       })
     );
-    expect(r.spousePensionMonthly).toBeCloseTo(12.7114, 4);
+    // 43 years of employment (22-64), the past ones traced back at the 1% growth rate
+    expect(r.spousePensionMonthly).toBeCloseTo(15.8926, 4);
   });
 
   it("employee spouse (self gender=female): the other side of the gender ternary", () => {
@@ -301,7 +315,8 @@ describe("runSimulation: spouse patterns", () => {
         spouseAnnualIncome: 400,
       })
     );
-    expect(r.spousePensionMonthly).toBeCloseTo(11.6391, 4);
+    // 7.0608 + 400 × 43 years × 0.005481 / 12
+    expect(r.spousePensionMonthly).toBeCloseTo(14.9169, 4);
   });
 
   it("retirementAge before age → retirementData undefined falls back to 0", () => {
@@ -324,7 +339,7 @@ describe("runSimulation: spouse patterns", () => {
       })
     );
     const inBreak = r.yearlyData.find((d) => d.age === 33)!; // spouseAge=33
-    expect(inBreak.spouseIncome).toBeCloseTo(113.34895, 5);
+    expect(inBreak.spouseIncome).toBeCloseTo(113.3, 5);
   });
 
   it("no error during a career break with zero income", () => {
@@ -344,7 +359,7 @@ describe("runSimulation: spouse patterns", () => {
   });
 
   // Hits both paths of the ternary on the user's gender. Measured, the spouse pension is
-  // the same either way (19.7717 (10k yen)/month), and "the user's gender does not affect the spouse pension"
+  // the same either way (15.8304 (10k yen)/month: contributions stop at 70), and "the user's gender does not affect the spouse pension"
   // is exactly what we want to assert. These used to be separate its, whose names
   // said "the other side of the ternary" while nobody checked that the values were equal.
   it.each(["female", "male"] as const)(
@@ -360,7 +375,7 @@ describe("runSimulation: spouse patterns", () => {
           spouseAnnualIncome: 400,
         })
       );
-      expect(r.spousePensionMonthly).toBeCloseTo(19.7717, 4);
+      expect(r.spousePensionMonthly).toBeCloseTo(15.8304, 4);
     }
   );
 
@@ -375,7 +390,7 @@ describe("runSimulation: spouse patterns", () => {
         retirementAge: 65,
       })
     );
-    expect(r.spousePensionMonthly).toBeCloseTo(10.581, 4);
+    expect(r.spousePensionMonthly).toBeCloseTo(14.0034, 4);
   });
 
   it("spouse deduction: homemaker aged 70+ gets the elderly spouse deduction (48万)", () => {
@@ -388,7 +403,7 @@ describe("runSimulation: spouse patterns", () => {
         spouseEmploymentType: "homemaker",
       })
     );
-    expect(r.yearlyData[0].income).toBeCloseTo(543.0568, 4);
+    expect(r.yearlyData[0].income).toBeCloseTo(542.0166, 4);
   });
 
   it("a spouse with income ≤103万円 also qualifies for the spouse deduction", () => {
@@ -401,7 +416,7 @@ describe("runSimulation: spouse patterns", () => {
         spouseAnnualIncome: 100,
       })
     );
-    expect(r.yearlyData[0].income).toBeCloseTo(540.7448, 4);
+    expect(r.yearlyData[0].income).toBeCloseTo(540.4956, 4);
   });
 });
 
@@ -466,7 +481,10 @@ describe("runSimulation: old-age care, medical, insurance, retirement allowance 
   });
   it("very large retirement allowance (over 1億円): the 45% bracket above 4000万", () => {
     const r = runSimulation(baseInput({ retirementAllowance: 12000 }));
-    expect(r.retirementAssets).toBeCloseTo(6098.3766, 4);
+    const none = runSimulation(baseInput());
+    // 43 years of service: deduction 2,410 → half of the rest (4,795) is taxed → 9,807.1089 is left, plus 0.1% interest
+    expect(none.retirementAssets).toBeLessThan(0);
+    expect(r.retirementAssets).toBeCloseTo((none.retirementAssets + 9807.1089) * 1.001, 3);
   });
   it("postRetirementIncomeMonthly: post-retirement work income", () => {
     const a = runSimulation(baseInput({ postRetirementIncomeMonthly: 0 }));
@@ -494,8 +512,9 @@ describe("runSimulation: freelance + company officer path", () => {
         officerIncomeGrowthRate: 2,
       })
     );
-    expect(r.yearlyData[0].income).toBeCloseTo(562.0859, 4);
-    expect(r.pensionMonthly).toBeCloseTo(15.082, 4);
+    expect(r.yearlyData[0].income).toBeCloseTo(566.1198, 4);
+    // Officer pay growing 2% a year from 400, capped at 780 in the last year
+    expect(r.pensionMonthly).toBeCloseTo(16.1928, 4);
   });
   it("self_employed + officerAnnualIncome takes the same path", () => {
     const r = runSimulation(
@@ -505,7 +524,7 @@ describe("runSimulation: freelance + company officer path", () => {
         officerAnnualIncome: 500,
       })
     );
-    expect(r.pensionMonthly).toBeCloseTo(13.9431, 4);
+    expect(r.pensionMonthly).toBeCloseTo(15.0539, 4);
   });
 });
 
@@ -606,7 +625,7 @@ describe("runSimulation: NISA taxable-account fallback", () => {
       })
     );
     expect(r.notes.some((n) => n.includes("NISA"))).toBe(true);
-    expect(r.finalAssets).toBeCloseTo(85526.4871, 4);
+    expect(r.finalAssets).toBeCloseTo(91071.8497, 4);
   });
 });
 
@@ -621,5 +640,64 @@ describe("runSimulation: old-age spending factor steps", () => {
     expect(at70 / at69).toBeLessThan(1.0);
     expect(at75 / at70).toBeLessThan(1.0);
     expect(at80 / at75).toBeLessThan(1.0);
+  });
+});
+
+describe("runSimulation: public pension", () => {
+  const flat = { incomeGrowthRate: 0, inflationRate: 0 };
+
+  // 7.0608 + 500 × 43 years (22-64) × 0.005481 / 12
+  it.each([22, 30, 45, 60, 64])("the same career gives the same pension at age %i", (age) => {
+    expect(runSimulation(baseInput({ ...flat, age })).pensionMonthly).toBeCloseTo(16.8809, 3);
+  });
+
+  it("starts at 65 even when retiring earlier, and at retirement when that is later", () => {
+    const early = runSimulation(baseInput({ ...flat, retirementAge: 50 }));
+    const at = (r: typeof early, age: number) => r.yearlyData.find((d) => d.age === age)!;
+    expect(at(early, 50).income).toBe(0);
+    expect(at(early, 64).income).toBe(0);
+    // 28 years of work (22-49), basic pension for 20-49
+    expect(at(early, 65).income).toBeCloseTo((7.0608 * 30 / 40 + (500 * 28 * 0.005481) / 12) * 12, 4);
+
+    const late = runSimulation(baseInput({ ...flat, retirementAge: 68 }));
+    expect(at(late, 67).pensionEstimate).toBeUndefined();
+    expect(at(late, 68).pensionEstimate).toBeGreaterThan(0);
+  });
+
+  it("a spouse's pension starts when the spouse turns 65", () => {
+    const r = runSimulation(baseInput({ ...flat, hasSpouse: true, spouseAge: 25, spouseEmploymentType: "homemaker" }));
+    expect(r.yearlyData.find((d) => d.age === 69)!.spouseIncome).toBe(0);
+    expect(r.yearlyData.find((d) => d.age === 70)!.spouseIncome).toBeCloseTo(7.0608 * 12, 4);
+  });
+
+  it("an imported record replaces the estimate of the past years", () => {
+    const record = { totalMonths: 120, employeeMonths: 60, avgStandardMonthly: 300000 };
+    const r = runSimulation(baseInput({ ...flat, pensionRecord: record }));
+    // 10 years of the record + 30 years (30-59), 60 months at 300,000 yen + 35 years at 5M yen
+    expect(r.pensionMonthly).toBeCloseTo(7.0608 + ((30 * 60 + 500 * 35) * 0.005481) / 12, 4);
+    expect(r.notes.some((n) => n.includes("ねんきんネットの加入記録"))).toBe(true);
+    expect(runSimulation(baseInput()).notes.some((n) => n.includes("さかのぼって推計"))).toBe(true);
+  });
+});
+
+describe("runSimulation: buying a home later", () => {
+  const r = runSimulation(
+    baseInput({
+      inflationRate: 0, currentSavings: 2000, housingType: "buy", purchaseAge: 40, propertyPrice: 4000,
+      downPayment: 500, mortgageRate: 1, mortgagePeriod: 30, monthlyRent: 10,
+    })
+  );
+  const at = (age: number) => r.yearlyData.find((d) => d.age === age)!;
+
+  it("pays rent until the purchase, then the mortgage", () => {
+    expect(at(39).housingCost).toBe(120);
+    expect(at(40).housingCost).toBeCloseTo(167.0886, 4);
+  });
+
+  it("has no home value and no down payment before the purchase", () => {
+    expect(at(39).propertyValue).toBeUndefined();
+    expect(at(39).lumpSum).toBe(0);
+    expect(at(40).propertyValue).toBe(4000);
+    expect(at(40).lumpSum).toBe(-500);
   });
 });
