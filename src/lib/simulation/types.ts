@@ -183,6 +183,8 @@ export interface MonteCarloDataPoint {
 export interface MonteCarloResult {
   dataPoints: MonteCarloDataPoint[];
   failureProbability: number;
+  /** Number of simulated futures */
+  runs: number;
 }
 
 export interface SensitivityDataPoint {

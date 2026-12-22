@@ -112,6 +112,6 @@ describe("MonteCarloChart (data prop)", () => {
     const data = Array.from({ length: 5 }, (_, i) => ({
       age: 30 + i, p10: 100, p25: 200, p50: 300, p75: 400, p90: 500,
     }));
-    expect(() => render(<MonteCarloChart data={data} retirementAge={65} failureProbability={5} />)).not.toThrow();
+    expect(() => render(<MonteCarloChart data={data} retirementAge={65} failureProbability={5} runs={10_000} />)).not.toThrow();
   });
 });

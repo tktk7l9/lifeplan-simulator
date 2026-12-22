@@ -4,6 +4,8 @@
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, within } from "@testing-library/react";
+import { BelowFoldContent } from "@/components/landing/BelowFoldContent";
+import { MONTE_CARLO_RUNS } from "@/lib/simulation/monteCarlo";
 import { SimulatorApp } from "../SimulatorApp";
 import { useSimulationStore } from "@/store/simulationStore";
 
@@ -75,5 +77,18 @@ describe("jumping between steps", () => {
     await act(async () => { render(<SimulatorApp />); });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "前へ" })); });
     expect(screen.getByRole("heading", { level: 1, name: "収入・年収" })).toBeTruthy();
+  });
+});
+
+describe("the landing page describes the app as it is", () => {
+  it("names the number of steps and Monte Carlo runs", () => {
+    const app = render(<SimulatorApp />);
+    const steps = within(trail()).getAllByRole("button").length - 1; // the last one is the result
+    app.unmount();
+    const { container } = render(<BelowFoldContent />);
+    expect(container.textContent).toContain(`${steps}つのステップ`);
+    expect(container.textContent).toContain(`${steps}ステップ登山ルート`);
+    expect(container.querySelectorAll("#lp-route .lp-num-badge")).toHaveLength(steps);
+    expect(container.textContent).toContain(`モンテカルロ${MONTE_CARLO_RUNS.toLocaleString("ja-JP")}回`);
   });
 });

@@ -200,7 +200,7 @@ describe("MonteCarloChart fmt edge cases", () => {
       p75: 15000,
       p90: 20000,
     }));
-    render(<MonteCarloChart data={data} retirementAge={65} failureProbability={5} />);
+    render(<MonteCarloChart data={data} retirementAge={65} failureProbability={5} runs={10_000} />);
     expect(screen.getAllByTestId("rc").length).toBeGreaterThan(0);
   });
 
@@ -213,8 +213,10 @@ describe("MonteCarloChart fmt edge cases", () => {
       p75: 400,
       p90: 500,
     }));
-    render(<MonteCarloChart data={data} retirementAge={65} failureProbability={15} />);
+    render(<MonteCarloChart data={data} retirementAge={65} failureProbability={15} runs={10_000} />);
     // The label inside the Tooltip is shown
     expect(document.body.textContent).toContain("生存確率");
+    // The text states the number of runs behind the probability
+    expect(document.body.textContent).toContain("10,000回 の試行のうち");
   });
 });

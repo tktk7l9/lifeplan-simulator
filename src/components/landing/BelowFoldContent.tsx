@@ -13,7 +13,7 @@ export function BelowFoldContent() {
         <div className="lp-ticker flex gap-10 md:gap-16 whitespace-nowrap" aria-hidden>
           {[...Array(2)].map((_, di) => (
             <div key={di} className="flex gap-10 md:gap-16 items-center">
-              {["100歳までの資産推移","たった5ステップ","完全無料","登録不要","影響度ランキング","モンテカルロ10,000回"].map((t, i) => (
+              {["100歳までの資産推移","7つのステップ","完全無料","登録不要","影響度ランキング","モンテカルロ10,000回"].map((t, i) => (
                 <span key={i} className="flex items-center gap-10 md:gap-16">
                   <span className="font-black tracking-tight" style={{ fontSize: "clamp(22px,3vw,40px)" }}>{t}</span>
                   <span className="lp-mono" style={{ color: "var(--amber-400)" }}>✦</span>
@@ -201,7 +201,7 @@ export function BelowFoldContent() {
                 <path d="M0,80 C60,65 120,55 180,55 S 240,55 300,55" stroke="#fbbf24" strokeWidth="2.5" fill="none"/>
               </svg>
               <p className="text-[14px] opacity-80" style={{ lineHeight: 2.05 }}>
-                株価や金利の「上下のブレ」を1万回シミュレーション。「だいたい成功する確率」を％で教えてくれます。
+                運用リターンの「上下のブレ」を1万回シミュレーション。90歳まで資産が残る確率を％で教えてくれます。
               </p>
             </div>
 
@@ -242,7 +242,7 @@ export function BelowFoldContent() {
           <div className="flex items-center gap-3 mb-6">
             <span className="lp-pill lp-mono" style={{ color: "var(--amber-800)" }}>04 / ROUTE</span>
             <div className="h-px flex-1" style={{ background: "rgba(146,64,14,.2)" }} />
-            <span className="lp-mono text-[11px]" style={{ color: "var(--ink-2)" }}>5ステップ登山ルート</span>
+            <span className="lp-mono text-[11px]" style={{ color: "var(--ink-2)" }}>7ステップ登山ルート</span>
           </div>
 
           <div className="grid md:grid-cols-12 gap-10 items-start">
@@ -267,11 +267,13 @@ export function BelowFoldContent() {
                 </svg>
 
                 {[
-                  { num: 1, elev: "BASE CAMP / 標高 0m", time: "約30秒", title: "基本情報を入れる", desc: "年齢、家族構成、今ある貯金。荷物チェックから始めます。", tilt: "lp-tilt-l", amber: false },
-                  { num: 2, elev: "CAMP 1 / 標高 800m", time: "約1分", title: "収入と支出", desc: "月の手取りと暮らしのコスト。ざっくりでOK、あとで調整できます。", tilt: "lp-tilt-r", amber: false },
-                  { num: 3, elev: "CAMP 2 / 標高 1,800m", time: "約1分", title: "住まいの設計", desc: "賃貸 or 購入。ローン残高、修繕費、将来の住み替え。生涯支出の大きな岩です。", tilt: "", amber: false },
-                  { num: 4, elev: "CAMP 3 / 標高 2,800m", time: "約1分", title: "ライフイベント", desc: "結婚、出産、教育、介護、車の買替。時系列にプロットします。", tilt: "lp-tilt-l", amber: false },
-                  { num: 5, elev: "SUMMIT / 標高 3,776m", time: "約1分", title: "投資方針 → 結果を見る", desc: "NISA・iDeCo・資産配分。ボタンを押すと、100歳までのグラフが山脈のように現れます。", tilt: "lp-tilt-r", amber: true },
+                  { num: 1, elev: "BASE CAMP / 標高 0m", time: "約30秒", title: "基本情報を入れる", desc: "生まれた年月、退職したい年齢、家族構成。荷物チェックから始めます。", tilt: "lp-tilt-l", amber: false },
+                  { num: 2, elev: "CAMP 1 / 標高 600m", time: "約1分", title: "収入", desc: "働き方と年収。税金と社会保険料を引いた手取りは、自動で計算します。", tilt: "lp-tilt-r", amber: false },
+                  { num: 3, elev: "CAMP 2 / 標高 1,200m", time: "約30秒", title: "支出", desc: "月々の暮らしのコスト。ざっくりでOK、あとで調整できます。", tilt: "", amber: false },
+                  { num: 4, elev: "CAMP 3 / 標高 1,800m", time: "約1分", title: "住まいの設計", desc: "賃貸 or 購入。家賃、物件価格、住宅ローン、維持費。生涯支出の大きな岩です。", tilt: "lp-tilt-l", amber: false },
+                  { num: 5, elev: "CAMP 4 / 標高 2,400m", time: "約30秒", title: "ライフイベント", desc: "結婚、出産、車、旅行、介護。まとまった支出を時系列に並べます。", tilt: "lp-tilt-r", amber: false },
+                  { num: 6, elev: "CAMP 5 / 標高 3,100m", time: "約1分", title: "投資と貯蓄", desc: "今の貯蓄と投資、NISA・iDeCoの積立、想定する利回り。", tilt: "", amber: false },
+                  { num: 7, elev: "SUMMIT / 標高 3,776m", time: "約30秒", title: "保険・老後の医療費 → 結果を見る", desc: "保険料と、老後の医療・介護費。ボタンを押すと、100歳までのグラフが山脈のように現れます。", tilt: "lp-tilt-l", amber: true },
                 ].map(({ num, elev, time, title, desc, tilt, amber }) => (
                   <div key={num} className="relative mb-8 group">
                     <div

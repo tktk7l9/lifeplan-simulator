@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { runSimulation } from "../calculator";
-import { runMonteCarlo } from "../monteCarlo";
+import { MONTE_CARLO_RUNS, runMonteCarlo } from "../monteCarlo";
 import type { SimulationInput } from "../types";
 
 function baseInput(overrides: Partial<SimulationInput> = {}): SimulationInput {
@@ -63,18 +63,10 @@ function baseInput(overrides: Partial<SimulationInput> = {}): SimulationInput {
 
 describe("runMonteCarlo", () => {
   // Fixed randomness: returning 0.5 gives Box-Muller cos(π) = -1, sqrt(-2*ln(0.5))≈1.177 → z=-1.177
-  // Stub Math.random for test reproducibility
-  let originalRandom: typeof Math.random;
-  beforeEach(() => {
-    originalRandom = Math.random;
-  });
-  afterEach(() => {
-    Math.random = originalRandom;
-  });
+  const half = () => 0.5;
 
   it("result shape: dataPoints match base.yearlyData length and p10≤p25≤p50≤p75≤p90", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
-    const r = runMonteCarlo(baseInput(), 50);
+    const r = runMonteCarlo(baseInput(), 50, half);
     expect(r.dataPoints).toHaveLength(71); // age 30 → 100
     for (const dp of r.dataPoints) {
       expect(dp.p10).toBeLessThanOrEqual(dp.p25);
@@ -85,40 +77,48 @@ describe("runMonteCarlo", () => {
   });
 
   it("failureProbability is an integer from 0 to 100", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
-    const r = runMonteCarlo(baseInput(), 30);
+    const r = runMonteCarlo(baseInput(), 30, half);
     expect(r.failureProbability).toBeGreaterThanOrEqual(0);
     expect(r.failureProbability).toBeLessThanOrEqual(100);
     expect(Number.isInteger(r.failureProbability)).toBe(true);
   });
 
   it("failureProbability=0 when the simulation stops before age 90", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
     // Start at age 85 → 15 years to 100. The age90 idx is >= 0, so this would hit.
     // Truly making age 90 absent... is hard because the real code always generates up to age 100.
     // Instead, confirm failureProbability=0 with an extremely asset-rich case that cannot go broke
     const r = runMonteCarlo(
       baseInput({ currentSavings: 1_000_000, currentInvestmentAssets: 1_000_000 }),
-      30
+      30,
+      half,
     );
     expect(r.failureProbability).toBe(0);
   });
 
   it("p10 is roughly monotonic with age, or large swings are allowed at the final value", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
-    const r = runMonteCarlo(baseInput(), 30);
+    const r = runMonteCarlo(baseInput(), 30, half);
     expect(r.dataPoints[0].p50).toBeGreaterThan(0);
   });
 
-  it("runs with the default runs (400)", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
-    const r = runMonteCarlo(baseInput());
+  it("runs 10,000 futures by default and gives the same input the same answer", () => {
+    expect(MONTE_CARLO_RUNS).toBe(10_000);
+    const input = baseInput({ currentInvestmentAssets: 300, monthlyInvestment: 3, investmentReturnRate: 4 });
+    const r = runMonteCarlo(input);
     expect(r.dataPoints.length).toBe(71);
+    expect(runMonteCarlo(input)).toEqual(r);
+    // Drawn numbers spread the result around the plain simulation
+    const at65 = r.dataPoints[35];
+    expect(at65.p10).toBeLessThan(at65.p50);
+    expect(at65.p50).toBeLessThan(at65.p90);
+  });
+
+  it("counts a run as failed when assets reach 0 at any age up to 90", () => {
+    const broke = baseInput({ annualIncome: 0, currentSavings: 0, currentInvestmentAssets: 0 });
+    expect(runMonteCarlo(broke, 10, half).failureProbability).toBe(100);
   });
 
   it("percentile equal-value path (lo===hi): with 1 run the array length is 1 and all percentiles match", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
-    const r = runMonteCarlo(baseInput(), 1);
+    const r = runMonteCarlo(baseInput(), 1, half);
     // With 1 sample every percentile is the same value (fires the lo===hi branch)
     for (const dp of r.dataPoints) {
       expect(dp.p10).toBe(dp.p25);
@@ -128,17 +128,15 @@ describe("runMonteCarlo", () => {
     }
   });
 
-  it("randn u1=0 guard: no NaN even when Math.random returns 0", () => {
+  it("randn u1=0 guard: no NaN even when the generator returns 0", () => {
     let call = 0;
-    Math.random = vi.fn().mockImplementation(() => (call++ % 2 === 0 ? 0 : 0.5));
-    const r = runMonteCarlo(baseInput(), 5);
+    const r = runMonteCarlo(baseInput(), 5, () => (call++ % 2 === 0 ? 0 : 0.5));
     for (const dp of r.dataPoints) {
       expect(Number.isFinite(dp.p50)).toBe(true);
     }
   });
 
   it("works with defaults when optional fields are undefined", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
     // Target the ?? 0 / ?? 1.5 fallback branches
     const input = baseInput();
     // @ts-expect-error intentionally undefined to fire the fallback branch
@@ -157,20 +155,18 @@ describe("runMonteCarlo", () => {
     delete input.shokiboKigyoMonthly;
     // @ts-expect-error intentionally undefined to fire the fallback branch
     delete input.corporateDCMonthly;
-    const r = runMonteCarlo(input, 5);
+    const r = runMonteCarlo(input, 5, half);
     expect(r.dataPoints).toHaveLength(71);
   });
 
   it("runs with an extremely low annualReturn (sigma minimum 5%)", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
     // expectedReturn=0 → sigma=max(5, 0*2.2)=5
-    const r = runMonteCarlo(baseInput({ investmentReturnRate: 0 }), 10);
+    const r = runMonteCarlo(baseInput({ investmentReturnRate: 0 }), 10, half);
     expect(r.dataPoints.length).toBe(71);
   });
 
   it("sigma is clamped to 18% even with an extremely high expectedReturn", () => {
-    Math.random = vi.fn().mockReturnValue(0.5);
-    const r = runMonteCarlo(baseInput({ investmentReturnRate: 20 }), 10);
+    const r = runMonteCarlo(baseInput({ investmentReturnRate: 20 }), 10, half);
     expect(r.dataPoints.length).toBe(71);
   });
 
@@ -180,10 +176,10 @@ describe("runMonteCarlo", () => {
     ["down payment", { currentSavings: 3000, housingType: "buy", purchaseAge: 35, propertyPrice: 4000, downPayment: 1000, mortgageRate: 1, mortgagePeriod: 35 }],
     ["NISA at another return than the main investment", { nisaAccumulationMonthly: 5, nisaReturnRate: 7, investmentReturnRate: 3 }],
   ])("follows the main simulation: %s", (_, overrides) => {
-    Math.random = vi.fn().mockReturnValue(0.25); // cos(2π × 0.25) = 0
+    const noNoise = () => 0.25; // cos(2π × 0.25) = 0
     const input = baseInput(overrides);
     const main = runSimulation(input);
-    const { dataPoints } = runMonteCarlo(input, 5);
+    const { dataPoints } = runMonteCarlo(input, 5, noNoise);
     for (const [i, dp] of dataPoints.entries()) {
       expect(dp.p50).toBe(Math.round(Math.max(0, main.yearlyData[i].cumulativeAssets)));
     }
