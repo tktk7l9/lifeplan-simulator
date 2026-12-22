@@ -10,6 +10,7 @@ interface Props {
   data: MonteCarloDataPoint[];
   retirementAge: number;
   failureProbability: number;
+  runs: number;
 }
 
 function fmt(v: number): string {
@@ -72,7 +73,7 @@ function CustomTooltip({ active, payload, label }: {
   );
 }
 
-export function MonteCarloChart({ data, retirementAge, failureProbability }: Props) {
+export function MonteCarloChart({ data, retirementAge, failureProbability, runs }: Props) {
   const [isClient, setIsClient] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional pattern for detecting client mount (hydration safety)
   useEffect(() => setIsClient(true), []);
@@ -127,8 +128,8 @@ export function MonteCarloChart({ data, retirementAge, failureProbability }: Pro
           </div>
           <div className="text-xs text-muted-foreground">{safeLabel}</div>
           <div className="text-xs text-muted-foreground mt-1">
-            投資リターンをランダムに変動させた <span className="font-semibold">400回</span> の試行のうち、
-            90歳時点で資産が残っていたのは <span className="font-semibold">{successProbability}%</span> でした。
+            投資リターンをランダムに変動させた <span className="font-semibold">{runs.toLocaleString("ja-JP")}回</span> の試行のうち、
+            90歳まで資産が尽きなかったのは <span className="font-semibold">{successProbability}%</span> でした。
           </div>
         </div>
       </div>

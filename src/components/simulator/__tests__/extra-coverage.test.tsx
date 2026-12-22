@@ -277,7 +277,7 @@ describe("MonteCarloChart direct render", () => {
       p10: 1000, p25: 1500, p50: 2000, p75: 2500, p90: 3000,
     }));
     expect(() =>
-      render(<MonteCarloChart data={data} retirementAge={65} failureProbability={2} />),
+      render(<MonteCarloChart data={data} retirementAge={65} failureProbability={2} runs={10_000} />),
     ).not.toThrow();
   });
 
@@ -287,7 +287,7 @@ describe("MonteCarloChart direct render", () => {
       p10: 100, p25: 200, p50: 300, p75: 500, p90: 800,
     }));
     expect(() =>
-      render(<MonteCarloChart data={data} retirementAge={65} failureProbability={20} />),
+      render(<MonteCarloChart data={data} retirementAge={65} failureProbability={20} runs={10_000} />),
     ).not.toThrow();
   });
 
@@ -297,7 +297,7 @@ describe("MonteCarloChart direct render", () => {
       p10: -200, p25: 0, p50: 100, p75: 200, p90: 400,
     }));
     expect(() =>
-      render(<MonteCarloChart data={data} retirementAge={65} failureProbability={40} />),
+      render(<MonteCarloChart data={data} retirementAge={65} failureProbability={40} runs={10_000} />),
     ).not.toThrow();
   });
 });

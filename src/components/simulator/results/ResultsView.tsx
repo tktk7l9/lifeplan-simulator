@@ -756,13 +756,14 @@ export function ResultsView({ onBack }: Props) {
             {mcLoading ? (
               <div className="flex flex-col items-center gap-3 py-12">
                 <div className="w-10 h-10 border-4 border-amber-600 border-t-transparent rounded-full animate-spin" />
-                <p className="text-sm text-muted-foreground">計算中...（400回シミュレーション）</p>
+                <p className="text-sm text-muted-foreground">計算中...</p>
               </div>
             ) : monteCarloResult ? (
               <MonteCarloChart
                 data={monteCarloResult.dataPoints}
                 retirementAge={retirementAge}
                 failureProbability={monteCarloResult.failureProbability}
+                runs={monteCarloResult.runs}
               />
             ) : (
               <div className="text-center py-8 text-sm text-muted-foreground">

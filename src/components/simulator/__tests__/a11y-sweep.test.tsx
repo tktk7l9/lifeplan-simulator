@@ -44,7 +44,7 @@ describe("scrollable tables are keyboard reachable", () => {
     const data: MonteCarloDataPoint[] = Array.from({ length: 71 }, (_, i) => ({
       age: 30 + i, p10: 100, p25: 200, p50: 300, p75: 400, p90: 500,
     }));
-    render(<MonteCarloChart data={data} retirementAge={65} failureProbability={5} />);
+    render(<MonteCarloChart data={data} retirementAge={65} failureProbability={5} runs={10_000} />);
     const region = screen.getByRole("region", { name: "重要時点の資産予測" });
     expect(region.tabIndex).toBe(0);
     expect(region.querySelector("table")).toBeTruthy();
