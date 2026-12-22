@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { runSimulation } from "../calculator";
 import { runMonteCarlo } from "../monteCarlo";
 import type { SimulationInput } from "../types";
 
@@ -171,5 +172,20 @@ describe("runMonteCarlo", () => {
     Math.random = vi.fn().mockReturnValue(0.5);
     const r = runMonteCarlo(baseInput({ investmentReturnRate: 20 }), 10);
     expect(r.dataPoints.length).toBe(71);
+  });
+
+  // With no randomness (z = 0) every path is the plain simulation
+  it.each<[string, Partial<SimulationInput>]>([
+    ["retirement allowance", { age: 60, retirementAllowance: 2000 }],
+    ["down payment", { currentSavings: 3000, housingType: "buy", purchaseAge: 35, propertyPrice: 4000, downPayment: 1000, mortgageRate: 1, mortgagePeriod: 35 }],
+    ["NISA at another return than the main investment", { nisaAccumulationMonthly: 5, nisaReturnRate: 7, investmentReturnRate: 3 }],
+  ])("follows the main simulation: %s", (_, overrides) => {
+    Math.random = vi.fn().mockReturnValue(0.25); // cos(2π × 0.25) = 0
+    const input = baseInput(overrides);
+    const main = runSimulation(input);
+    const { dataPoints } = runMonteCarlo(input, 5);
+    for (const [i, dp] of dataPoints.entries()) {
+      expect(dp.p50).toBe(Math.round(Math.max(0, main.yearlyData[i].cumulativeAssets)));
+    }
   });
 });

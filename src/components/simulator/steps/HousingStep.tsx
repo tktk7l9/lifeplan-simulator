@@ -79,6 +79,7 @@ export function HousingStep({ onNext }: Props) {
   const downPayment = form.watch("downPayment");
   const mortgageRate = form.watch("mortgageRate");
   const mortgagePeriod = form.watch("mortgagePeriod");
+  const rentsUntilPurchase = housingType === "buy" && form.watch("purchaseAge") > (input.age ?? 30);
 
   const loanAmount = Math.max(0, propertyPrice - downPayment);
   const monthlyPayment =
@@ -92,6 +93,89 @@ export function HousingStep({ onNext }: Props) {
     updateInput(values);
     onNext();
   }
+
+  const priceField = (label: string, description?: string) => (
+    <FormField
+      control={form.control}
+      name="propertyPrice"
+      render={({ field }) => (
+        <FormItem>
+          <div className="flex flex-wrap items-center justify-between gap-y-1 mb-2">
+            <FormLabel className="text-base font-semibold">
+              {label}
+            </FormLabel>
+            <NumberInput
+              label={label}
+              value={field.value}
+              onValueChange={field.onChange}
+              min={0}
+              max={100000}
+              unit="万円"
+              className="w-28"
+            />
+          </div>
+          <FormControl>
+            <Slider thumbLabel={label}
+              min={500}
+              max={20000}
+              step={100}
+              value={[field.value]}
+              onValueChange={([v]) => field.onChange(v)}
+              className="mb-2"
+            />
+          </FormControl>
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>500万円</span>
+            <span>2億円</span>
+          </div>
+          {description && <FormDescription>{description}</FormDescription>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  const rentField = (label: string) => (
+    <FormField
+      control={form.control}
+      name="monthlyRent"
+      render={({ field }) => (
+        <FormItem>
+          <div className="flex flex-wrap items-center justify-between gap-y-1 mb-2">
+            <FormLabel className="text-base font-semibold">{label}</FormLabel>
+            <NumberInput
+              label={label}
+              value={field.value}
+              onValueChange={field.onChange}
+              min={0}
+              max={100}
+              unit="万円 / 月"
+              className="w-24"
+            />
+          </div>
+          <FormControl>
+            <Slider
+              thumbLabel={label}
+              min={3}
+              max={50}
+              step={0.5}
+              value={[field.value]}
+              onValueChange={([v]) => field.onChange(v)}
+              className="mb-2"
+            />
+          </FormControl>
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>3万円</span>
+            <span>50万円</span>
+          </div>
+          <FormDescription>
+            管理費・共益費を含む月額賃料。年間では{(field.value * 12).toLocaleString("ja-JP")}万円になります
+          </FormDescription>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
 
   return (
     <Form {...form}>
@@ -166,43 +250,7 @@ export function HousingStep({ onNext }: Props) {
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="propertyPrice"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex flex-wrap items-center justify-between gap-y-1 mb-2">
-                    <FormLabel className="text-base font-semibold">
-                      物件価格
-                    </FormLabel>
-                    <NumberInput
-                      label="物件価格"
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      min={0}
-                      max={100000}
-                      unit="万円"
-                      className="w-28"
-                    />
-                  </div>
-                  <FormControl>
-                    <Slider thumbLabel="物件価格"
-                      min={500}
-                      max={20000}
-                      step={100}
-                      value={[field.value]}
-                      onValueChange={([v]) => field.onChange(v)}
-                      className="mb-2"
-                    />
-                  </FormControl>
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>500万円</span>
-                    <span>2億円</span>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {priceField("物件価格")}
 
             <FormField
               control={form.control}
@@ -340,54 +388,15 @@ export function HousingStep({ onNext }: Props) {
           </>
         )}
 
-        {/* Rent is asked here, right after choosing 賃貸 (SHIG 40, 32) */}
-        {housingType === "rent" && (
-          <FormField
-            control={form.control}
-            name="monthlyRent"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex flex-wrap items-center justify-between gap-y-1 mb-2">
-                  <FormLabel className="text-base font-semibold">月額家賃</FormLabel>
-                  <NumberInput
-                    label="月額家賃"
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    min={0}
-                    max={100}
-                    unit="万円 / 月"
-                    className="w-24"
-                  />
-                </div>
-                <FormControl>
-                  <Slider
-                    thumbLabel="月額家賃"
-                    min={3}
-                    max={50}
-                    step={0.5}
-                    value={[field.value]}
-                    onValueChange={([v]) => field.onChange(v)}
-                    className="mb-2"
-                  />
-                </FormControl>
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>3万円</span>
-                  <span>50万円</span>
-                </div>
-                <FormDescription>
-                  管理費・共益費を含む月額賃料。年間では{(field.value * 12).toLocaleString("ja-JP")}万円になります
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
+        {/* Rent is asked here, right after choosing 賃貸 (SHIG 40, 32), or for the years until the purchase */}
+        {housingType === "rent" && rentField("月額家賃")}
+        {rentsUntilPurchase && rentField("購入までの月額家賃")}
 
-        {housingType === "own" && (
-          <div className="rounded-xl bg-green-50 border border-green-200 p-4 text-sm text-green-700">
-            持ち家の場合、年間20万円程度の維持費（修繕費・固定資産税など）が計上されます。
-          </div>
-        )}
+        {housingType === "own" &&
+          priceField(
+            "持ち家の価格",
+            `維持費として、修繕費30万円と固定資産税（価格の0.8%）の合計、年間約${Math.round(30 + propertyPrice * 0.008)}万円を計上します`,
+          )}
 
         <Button
           type="submit"

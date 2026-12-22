@@ -30,7 +30,8 @@ describe("parseNenkinCSV", () => {
     expect(r.records[0].months).toBe(156);
     expect(r.empMonths).toBe(156);
     expect(r.avgStandardMonthly).toBe(300000);
-    expect(r.pensionMonthlyEst).toBeGreaterThan(0);
+    // Basic part 7.0608 × 13/40 years + 30 (10k yen) × 156 months × 0.005481 / 12 = 4.43 → 44,000 yen a month
+    expect(r.pensionMonthlyEst).toBe(44000);
   });
 
   it("national pension (国民年金) is totaled separately from employees' pension", () => {
@@ -78,6 +79,35 @@ describe("parseNenkinCSV", () => {
     expect(r.records[1].startYM).toBe("1990/04");
     expect(r.records[2].startYM).toBe("1975/04");
     expect(r.records[3].startYM).toBe("2000/04");
+  });
+
+  it("parses the first year of an era, dates with a day and YYYY年M月", () => {
+    const csv = [
+      "種別,勤務先,資格取得,資格喪失,標準報酬月額,加入月数",
+      "厚生年金,A,平成元年4月1日,令和元年5月1日,250000,",
+      "厚生年金,B,2000/04/01,2005-03-31,250000,",
+      "厚生年金,C,2010年4月,2011年3月31日,250000,",
+      "厚生年金,D,H20.4.1,R1.5.31,250000,",
+    ].join("\n");
+    const r = parseNenkinCSV(csv);
+    expect(r.records.map((x) => [x.startYM, x.endYM])).toEqual([
+      ["1989/04", "2019/05"],
+      ["2000/04", "2005/03"],
+      ["2010/04", "2011/03"],
+      ["2008/04", "2019/05"],
+    ]);
+  });
+
+  it("a full career gives a plausible monthly pension", () => {
+    const csv = [
+      "種別,勤務先,資格取得,資格喪失,標準報酬月額,加入月数",
+      "国民年金,,,,0,120",
+      "厚生年金,A,,,300000,360",
+    ].join("\n");
+    const r = parseNenkinCSV(csv);
+    expect(r.totalMonths).toBe(480);
+    // 7.0608 + 30 × 360 months × 0.005481 / 12 = 11.99 → 120,000 yen a month
+    expect(r.pensionMonthlyEst).toBe(120000);
   });
 
   it("keeps the original string when the Japanese era does not match", () => {

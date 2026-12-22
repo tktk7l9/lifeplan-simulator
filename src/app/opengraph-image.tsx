@@ -53,7 +53,12 @@ export default function Image() {
               justifyContent: "center",
             }}
           >
-            <div style={{ fontSize: "40px", display: "flex" }}>🏔️</div>
+            {/* Drawn inline: next/og downloads emoji from a CDN, which would tie every build to it */}
+            <svg width="50" height="50" viewBox="0 0 48 48">
+              <path d="M2 40 L18 12 L27 27 L32 20 L46 40 Z" fill="#dbeafe" />
+              <path d="M18 12 L24.5 22.8 L20.5 20.5 L17.5 24 L14 19 Z" fill="#ffffff" />
+              <path d="M32 20 L27 27 L34.5 40 L46 40 Z" fill="#93c5fd" />
+            </svg>
           </div>
 
           {/* Title */}

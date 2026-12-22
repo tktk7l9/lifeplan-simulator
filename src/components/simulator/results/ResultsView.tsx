@@ -109,6 +109,9 @@ function PrintReport({ visible }: { visible: boolean }) {
           ["頭金", `${(input.downPayment ?? 0).toLocaleString("ja-JP")}万円`] as Row,
           ["住宅ローン", `金利${input.mortgageRate ?? 0}% / ${input.mortgagePeriod ?? 0}年`] as Row,
           ["購入年齢", `${input.purchaseAge ?? 0}歳`] as Row,
+          ...((input.purchaseAge ?? 0) > (input.age ?? 0) ? [
+            ["購入までの家賃", `${input.monthlyRent ?? 0}万円 / 月`] as Row,
+          ] : []),
         ] : []),
       ],
     },
@@ -180,7 +183,7 @@ function PrintReport({ visible }: { visible: boolean }) {
           {[
             { label: "退職時資産", value: formatManYen(result.retirementAssets), sub: `${retirementAge}歳時点`, ok: result.retirementAssets >= 0 },
             { label: "100歳時の資産", value: formatManYen(result.finalAssets), sub: "100歳時点", ok: result.finalAssets >= 0 },
-            { label: "年金月額（概算）", value: `${result.pensionMonthly.toFixed(1)}万円/月`, sub: "公的年金+企業年金", ok: true },
+            { label: "年金月額（概算）", value: `${result.pensionMonthly.toFixed(1)}万円/月`, sub: "公的年金（本人）", ok: true },
             // Plain words with the depletion age instead of ✓/! symbols (SHIG 70, 28)
             {
               label: "老後安全診断",

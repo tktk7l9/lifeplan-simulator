@@ -365,24 +365,24 @@ export function InvestmentStep({ onNext }: Props) {
                     value={field.value}
                     onValueChange={field.onChange}
                     min={0}
-                    max={6.8}
+                    max={7.5}
                     unit="万円 / 月"
                     className="w-24"
                   />
                 </div>
                 <FormControl>
                   <Slider thumbLabel="iDeCo月額"
-                    min={0} max={6.8} step={0.1}
+                    min={0} max={7.5} step={0.1}
                     value={[field.value]}
                     onValueChange={([v]) => field.onChange(Math.round(v * 10) / 10)}
                     className="mb-2"
                   />
                 </FormControl>
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>0万円</span><span>6.8万円（会社員上限）</span>
+                  <span>0万円</span><span>7.5万円（自営業の上限）</span>
                 </div>
                 <FormDescription>
-                  掛金全額が所得控除。60歳まで引き出し不可
+                  掛金全額が所得控除。60歳まで引き出し不可。上限は自営業が月7.5万円、会社員が企業年金などと合わせて月6.2万円、公務員が月5.4万円、専業主婦（夫）が月2.3万円（2026年12月分から）
                 </FormDescription>
                 <FormMessage />
               </FormItem>

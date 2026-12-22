@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { calcNetIncome, calcFreelanceOfficerNetIncome, runSimulation } from "../calculator";
+import { runSimulation } from "../calculator";
+import { calcNetIncome, calcFreelanceOfficerNetIncome } from "../tax";
 import { NISA_PRODUCTS, IDECO_PRODUCTS } from "../types";
 import type { SimulationInput } from "../types";
 

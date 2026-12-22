@@ -107,10 +107,10 @@ describe("InvestmentStep sliders", () => {
   it("iDeCo / Small Business Mutual Aid (小規模企業共済) sliders take the 0.1-step rounding path", async () => {
     render(<InvestmentStep onNext={() => {}} />);
     const all = sliders();
-    // iDeCo slider (max 6.8, step 0.1) or shokibo (max 7, step 0.1)
+    // iDeCo slider (max 7.5, step 0.1) or shokibo (max 7, step 0.1)
     for (const s of all) {
       const max = Number(s.max);
-      if (max === 6.8 || max === 7) {
+      if (max === 7.5 || max === 7) {
         await act(async () => { fireEvent.change(s, { target: { value: "3.55" } }); });
       }
     }

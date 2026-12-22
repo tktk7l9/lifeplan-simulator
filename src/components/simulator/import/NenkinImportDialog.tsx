@@ -169,11 +169,11 @@ export function NenkinImportDialog({ onApply }: NenkinImportDialogProps) {
                 </p>
               </div>
               <div className="col-span-2 rounded-lg bg-amber-50 border border-amber-200 p-4">
-                <p className="text-xs text-amber-700 font-medium">推計年金月額（65歳時点）</p>
+                <p className="text-xs text-amber-700 font-medium">これまでの加入分の年金月額（推計）</p>
                 <p className="mt-1 text-2xl font-bold text-amber-700">
                   {toMan(result.pensionMonthlyEst)} 万円<span className="text-base font-normal text-amber-700">/月</span>
                 </p>
-                <p className="text-xs text-amber-700 mt-1">※ 簡易推計値。実際の受給額とは異なる場合があります。</p>
+                <p className="text-xs text-amber-700 mt-1">※ 読み込んだ記録だけで計算した、65歳から受け取る場合の簡易推計値です。今後の加入分は含みません。</p>
               </div>
             </div>
 

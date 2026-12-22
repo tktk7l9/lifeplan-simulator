@@ -42,6 +42,7 @@ function row(age: number, cumulativeAssets: number, netCashFlow = 0): YearlyData
     year: 2026 + age, age, income: 0, spouseIncome: 0, livingExpense: 0, housingCost: 0,
     educationCost: 0, lifeEventCost: 0, medicalCost: 0, totalExpense: 0, netCashFlow,
     cumulativeAssets, investmentAssets: 0, savingsAssets: cumulativeAssets,
+    lumpSum: 0, investmentReturnRate: 0,
   };
 }
 

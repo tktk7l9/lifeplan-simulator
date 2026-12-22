@@ -1,3 +1,5 @@
+import { calcPensionMonthly, contributionsFromRecord } from "../simulation/pension";
+
 export interface NenkinRecord {
   type: "厚生年金" | "国民年金" | "共済" | "不明";
   employer: string;
@@ -11,7 +13,10 @@ export interface NenkinParseResult {
   records: NenkinRecord[];
   empMonths: number;
   citizenMonths: number;
+  /** Months in any public pension */
+  totalMonths: number;
   avgStandardMonthly: number;
+  /** Monthly pension from the contributions in these records alone, yen */
   pensionMonthlyEst: number;
   warnings: string[];
 }
@@ -44,7 +49,7 @@ export async function readFileAsText(file: File): Promise<string> {
 }
 
 function parseJapaneseDate(s: string): { year: number; month: number } | null {
-  const cleaned = s.trim().replace(/\s+/g, "");
+  const cleaned = s.trim().replace(/\s+/g, "").replace("元年", "1年");
 
   // Reiwa (令和) year N, month M
   let m = cleaned.match(/令和(\d+)年(\d+)月/);
@@ -59,17 +64,17 @@ function parseJapaneseDate(s: string): { year: number; month: number } | null {
   if (m) return { year: 1925 + parseInt(m[1]), month: parseInt(m[2]) };
 
   // R/H/S shorthand
-  m = cleaned.match(/^R(\d+)\.(\d+)$/);
+  m = cleaned.match(/^R(\d+)\.(\d+)(?:\.\d+)?$/);
   if (m) return { year: 2018 + parseInt(m[1]), month: parseInt(m[2]) };
 
-  m = cleaned.match(/^H(\d+)\.(\d+)$/);
+  m = cleaned.match(/^H(\d+)\.(\d+)(?:\.\d+)?$/);
   if (m) return { year: 1988 + parseInt(m[1]), month: parseInt(m[2]) };
 
-  m = cleaned.match(/^S(\d+)\.(\d+)$/);
+  m = cleaned.match(/^S(\d+)\.(\d+)(?:\.\d+)?$/);
   if (m) return { year: 1925 + parseInt(m[1]), month: parseInt(m[2]) };
 
-  // YYYY/MM or YYYY-MM
-  m = cleaned.match(/^(\d{4})[\/\-](\d{1,2})$/);
+  // YYYY/MM or YYYY-MM (a day may follow), YYYY年M月
+  m = cleaned.match(/^(\d{4})[\/\-](\d{1,2})(?:[\/\-]\d{1,2})?$/) ?? cleaned.match(/^(\d{4})年(\d{1,2})月/);
   if (m) return { year: parseInt(m[1]), month: parseInt(m[2]) };
 
   return null;
@@ -154,6 +159,7 @@ export function parseNenkinCSV(text: string): NenkinParseResult {
       records: [],
       empMonths: 0,
       citizenMonths: 0,
+      totalMonths: 0,
       avgStandardMonthly: 0,
       pensionMonthlyEst: 0,
       warnings,
@@ -236,17 +242,19 @@ export function parseNenkinCSV(text: string): NenkinParseResult {
   const weightedSum = empRecords.reduce((sum, r) => sum + r.standardMonthly * r.months, 0);
   const avgStandardMonthly = empMonths > 0 ? Math.round(weightedSum / empMonths) : 0;
 
-  // Estimated monthly pension
-  // Basic pension: 68k yen × min(totalMonths / 480, 1)
-  const basicPension = 68000 * Math.min(totalMonths / 480, 1);
-  // Earnings-related part of employees' pension: avgStd yen × 0.005481 × empMonths
-  const empPension = avgStandardMonthly * 0.005481 * empMonths;
-  const pensionMonthlyEst = Math.round((basicPension + empPension) / 10000) * 10000;
+  // Estimated monthly pension from these records alone, to the nearest 1,000 yen
+  const pensionMonthlyEst =
+    Math.round(
+      calcPensionMonthly(
+        contributionsFromRecord({ totalMonths, employeeMonths: empMonths, avgStandardMonthly }),
+      ) * 10,
+    ) * 1000;
 
   return {
     records,
     empMonths,
     citizenMonths,
+    totalMonths,
     avgStandardMonthly,
     pensionMonthlyEst,
     warnings,

@@ -78,7 +78,7 @@ export const investmentSchema = z.object({
   nisaGrowthMonthly: z.number().min(0).max(20),
   nisaProductId: z.string(),
   nisaReturnRate: z.number().min(0).max(30),
-  monthlyIdeco: z.number().min(0).max(6.8),
+  monthlyIdeco: z.number().min(0).max(7.5),
   idecoProductId: z.string(),
   idecoReturnRate: z.number().min(0).max(30),
   shokiboKigyoMonthly: z.number().min(0).max(7),

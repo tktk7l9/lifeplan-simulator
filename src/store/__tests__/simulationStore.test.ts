@@ -125,3 +125,42 @@ describe("simulationStore", () => {
     expect(saved.result.finalAssets).toBe(result?.finalAssets);
   });
 });
+
+describe("results stored by an older calculation", () => {
+  const KEY = "lifeplan-simulator-store";
+  const stale = { retirementAssets: 1, finalAssets: 1, yearlyData: [], notes: [] };
+
+  it("are recomputed from their input when the page opens", async () => {
+    useSimulationStore.getState().calculate();
+    const fresh = useSimulationStore.getState().result!;
+    const input = useSimulationStore.getState().input;
+    localStorage.setItem(KEY, JSON.stringify({
+      version: 0,
+      state: {
+        currentStep: 7,
+        input,
+        result: stale,
+        savedSimulations: [{ id: "sim_1", name: "旧", savedAt: "2026-10-01T00:00:00.000Z", input, result: stale }],
+      },
+    }));
+
+    await useSimulationStore.persist.rehydrate();
+
+    const s = useSimulationStore.getState();
+    expect(s.currentStep).toBe(7);
+    expect(s.result!.finalAssets).toBeCloseTo(fresh.finalAssets, 6);
+    expect(s.result!.yearlyData).toHaveLength(71);
+    expect(s.savedSimulations).toHaveLength(1);
+    expect(s.savedSimulations[0].name).toBe("旧");
+    expect(s.savedSimulations[0].result.finalAssets).toBeCloseTo(fresh.finalAssets, 6);
+  });
+
+  it("keep the input when there was no result yet", async () => {
+    localStorage.setItem(KEY, JSON.stringify({ version: 0, state: { currentStep: 2, input: { annualIncome: 700 } } }));
+    await useSimulationStore.persist.rehydrate();
+    const s = useSimulationStore.getState();
+    expect(s.input.annualIncome).toBe(700);
+    expect(s.result).toBeNull();
+    expect(s.savedSimulations).toEqual([]);
+  });
+});

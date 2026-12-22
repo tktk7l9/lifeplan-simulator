@@ -81,8 +81,13 @@ export function ActionPlan({ result, input }: Props) {
     // ── 3. iDeCo usage check ────────────────────────────────────────────────
     const idecoUsed = input.monthlyIdeco ?? 0;
     const empType = input.employmentType ?? "employee";
-    const idecoMax = empType === "self_employed" || empType === "freelance" ? 6.8
-      : empType === "civil_servant" ? 1.2 : 2.3;
+    // Monthly limits from the December 2026 contribution on (https://www.mhlw.go.jp/content/10600000/001773795.pdf).
+    // An employee shares 6.2 with the company's DC; a civil servant's mutual aid pension uses 0.8 of it.
+    // Part-time stays at 2.3, the limit of a dependent spouse (category 3)
+    const idecoMax = empType === "self_employed" || empType === "freelance" ? 7.5
+      : empType === "civil_servant" ? 5.4
+      : empType === "part_time" ? 2.3
+      : Math.max(0, Math.round((6.2 - (input.corporateDCMonthly ?? 0)) * 10) / 10);
 
     if (idecoUsed < idecoMax && curAge < 60) {
       const addIdeco = Math.min(idecoMax - idecoUsed, 1);
