@@ -10,7 +10,6 @@ import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import { LandingNav } from "../landing/LandingNav";
 import { BelowFoldContent } from "../landing/BelowFoldContent";
-import { BelowFoldLoader } from "../landing/BelowFoldLoader";
 import { LandingReveal } from "../landing/LandingReveal";
 import { Hero3D } from "../landing/Hero3D";
 import { MountainHero } from "../illustrations/MountainHero";
@@ -26,7 +25,6 @@ describe("mounting does not throw (rendered output is not verified)", () => {
   it.each<[string, () => React.ReactElement]>([
     ["LandingNav", () => <LandingNav />],
     ["BelowFoldContent", () => <BelowFoldContent />],
-    ["BelowFoldLoader", () => <BelowFoldLoader />],
     ["Hero3D", () => <Hero3D />],
     ["MountainHero", () => <MountainHero />],
     ["CursorBirdWrapper", () => <CursorBirdWrapper />],
@@ -60,11 +58,5 @@ describe("landing footer sits outside <main>", () => {
     content.unmount();
     const footer = render(<LandingFooter />);
     expect(footer.container.firstElementChild?.tagName).toBe("FOOTER");
-  });
-
-  it('BelowFoldLoader part="footer" mounts only the footer', async () => {
-    const { container, findByRole } = render(<BelowFoldLoader part="footer" />);
-    await findByRole("contentinfo");
-    expect(container.querySelectorAll("section")).toHaveLength(0);
   });
 });

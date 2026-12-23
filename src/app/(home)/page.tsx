@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { Hero3D } from "@/components/landing/Hero3D";
-import { BelowFoldLoader } from "@/components/landing/BelowFoldLoader";
+import { BelowFoldContent, LandingFooter } from "@/components/landing/BelowFoldContent";
+
+// Resolved against metadataBase in the root layout, which sets none: every page would inherit it.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function Home() {
   return (
@@ -73,9 +79,9 @@ export default function Home() {
         </div>
       </section>
 
-      <BelowFoldLoader />
+      <BelowFoldContent />
       </main>
-      <BelowFoldLoader part="footer" />
+      <LandingFooter />
     </div>
   );
 }

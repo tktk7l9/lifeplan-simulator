@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 // Mock next/link
 vi.mock("next/link", () => ({
@@ -27,7 +28,7 @@ vi.mock("@/components/simulator/SimulatorApp", () => ({
   SimulatorApp: () => <div data-testid="sim-app-stub" />,
 }));
 
-import HomePage from "../(home)/page";
+import HomePage, { metadata as homeMetadata } from "../(home)/page";
 import HomeLayout from "../(home)/layout";
 import SimulatorPage, { metadata as simulatorMetadata } from "../simulator/page";
 import SimulatorLayout from "../simulator/layout";
@@ -39,6 +40,25 @@ describe("(home)/page", () => {
   it("renders the landing page", () => {
     const { container } = render(<HomePage />);
     expect(container.querySelector(".lp-root")).toBeTruthy();
+  });
+
+  it("puts every section into the served HTML, where links to them and search engines find it", () => {
+    const html = document.createElement("div");
+    html.innerHTML = renderToStaticMarkup(<HomePage />);
+    const targets = [...html.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute("href")!);
+    expect(targets).toContain("#lp-faq");
+    for (const target of targets) expect(html.querySelector(target), target).toBeTruthy();
+    expect(html.querySelector("footer")!.closest("main")).toBeNull();
+    // Contact details are real ones, not placeholders
+    expect(html.textContent).not.toContain(".example");
+  });
+});
+
+describe("canonical URLs", () => {
+  it("are set per page, so that no page inherits another's", () => {
+    expect(homeMetadata.alternates?.canonical).toBe("/");
+    expect(simulatorMetadata.alternates?.canonical).toBe("/simulator");
+    expect(metadata.alternates).toBeUndefined();
   });
 });
 

@@ -1,6 +1,7 @@
-'use client'
 import Link from "next/link";
 import { LandingReveal } from "@/components/landing/LandingReveal";
+
+const REPOSITORY_URL = "https://github.com/tktk7l9/lifeplan-simulator";
 
 export function BelowFoldContent() {
   return (
@@ -41,9 +42,9 @@ export function BelowFoldContent() {
             <LandingReveal className="lp-paper-card p-7 md:p-8 relative lp-tilt-l">
               <span className="lp-tape" style={{ top: -10, left: 24, transform: "rotate(-6deg)" }} />
               <div className="lp-mono text-[11px] mb-3" style={{ color: "var(--amber-700)" }}>CONCERN · 01</div>
-              <div className="font-black text-[22px] md:text-[26px] mb-4" style={{ lineHeight: 1.55 }}>
+              <h3 className="font-black text-[22px] md:text-[26px] mb-4" style={{ lineHeight: 1.55 }}>
                 「老後2000万円」、自分の場合はいくら要る？
-              </div>
+              </h3>
               <p className="text-[14px]" style={{ lineHeight: 2.05, color: "var(--ink-2)" }}>
                 ニュースの数字は平均値。家族構成も住宅も違う自分の場合、当てはまるのか分からない。
               </p>
@@ -52,9 +53,9 @@ export function BelowFoldContent() {
             <LandingReveal className="lp-paper-card p-7 md:p-8 relative">
               <span className="lp-tape" style={{ top: -10, right: 24, transform: "rotate(5deg)" }} />
               <div className="lp-mono text-[11px] mb-3" style={{ color: "var(--amber-700)" }}>CONCERN · 02</div>
-              <div className="font-black text-[22px] md:text-[26px] mb-4" style={{ lineHeight: 1.55 }}>
+              <h3 className="font-black text-[22px] md:text-[26px] mb-4" style={{ lineHeight: 1.55 }}>
                 年金はもらえるのか、インフレで目減りしないか。
-              </div>
+              </h3>
               <p className="text-[14px]" style={{ lineHeight: 2.05, color: "var(--ink-2)" }}>
                 制度も物価も動いていく。「今の暮らしを30年後に続けられるか」の手応えがほしい。
               </p>
@@ -63,9 +64,9 @@ export function BelowFoldContent() {
             <LandingReveal className="lp-paper-card p-7 md:p-8 relative lp-tilt-r">
               <span className="lp-tape" style={{ top: -10, left: 40, transform: "rotate(3deg)" }} />
               <div className="lp-mono text-[11px] mb-3" style={{ color: "var(--amber-700)" }}>CONCERN · 03</div>
-              <div className="font-black text-[22px] md:text-[26px] mb-4" style={{ lineHeight: 1.55 }}>
+              <h3 className="font-black text-[22px] md:text-[26px] mb-4" style={{ lineHeight: 1.55 }}>
                 住宅ローン・教育費・NISAを、全部つなげて考えられない。
-              </div>
+              </h3>
               <p className="text-[14px]" style={{ lineHeight: 2.05, color: "var(--ink-2)" }}>
                 単品の計算アプリはあっても、人生全体の資金の流れを一枚絵で見られるツールが無い。
               </p>
@@ -77,8 +78,8 @@ export function BelowFoldContent() {
               見えないから、<span style={{ color: "var(--amber-700)" }}>備え</span>がずっと先送りになる。
             </div>
             <div className="lp-mono text-[12px] max-w-[30ch]" style={{ lineHeight: 2.0, color: "var(--ink-2)" }}>
-              ※ 金融庁ワーキンググループ報告・総務省家計調査・<br />
-              厚労省将来推計人口などを参考に、現実に即した試算モデルを実装しています。
+              ※ 税と社会保険料は2026年の制度、年金は今の水準で計算します。<br />
+              将来の制度の変更は、すでに決まっているものだけを反映しています。
             </div>
           </div>
         </div>
@@ -189,7 +190,7 @@ export function BelowFoldContent() {
                 <div className="lp-mono text-[11px]" style={{ color: "var(--amber-300)" }}>FEATURE · 01</div>
                 <span className="lp-mono text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap" style={{ border: "1px solid var(--amber-400)", color: "var(--amber-300)" }}>モンテカルロ</span>
               </div>
-              <div className="font-black text-[26px] md:text-[30px] mb-6" style={{ lineHeight: 1.45 }}>1万通りの未来を試算</div>
+              <h3 className="font-black text-[26px] md:text-[30px] mb-6" style={{ lineHeight: 1.45 }}>1万通りの未来を試算</h3>
               <svg viewBox="0 0 300 120" className="w-full mb-6">
                 <g stroke="rgba(251,191,36,.15)" fill="none">
                   <path d="M0,80 C60,60 120,50 180,70 S 240,100 300,90"/>
@@ -210,7 +211,7 @@ export function BelowFoldContent() {
                 <div className="lp-mono text-[11px]" style={{ color: "var(--amber-300)" }}>FEATURE · 02</div>
                 <span className="lp-mono text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap" style={{ border: "1px solid var(--amber-400)", color: "var(--amber-300)" }}>感度分析</span>
               </div>
-              <div className="font-black text-[26px] md:text-[30px] mb-6" style={{ lineHeight: 1.45 }}>一番効くのは、どの一手？</div>
+              <h3 className="font-black text-[26px] md:text-[30px] mb-6" style={{ lineHeight: 1.45 }}>一番効くのは、どの一手？</h3>
               <div className="space-y-2 mb-6">
                 {[
                   { label: "投資利回り", w: 88, val: "+18%" },
@@ -230,6 +231,7 @@ export function BelowFoldContent() {
               <p className="text-[14px] opacity-80" style={{ lineHeight: 2.05 }}>
                 どの項目を変えるのが一番効くか、結果への影響度を自動で順位付け。「まず何を頑張ればいい?」が分かります。
               </p>
+              <p className="lp-mono text-[11px] mt-3 opacity-70">※ 数値は例です。</p>
             </div>
           </div>
         </div>
@@ -305,7 +307,7 @@ export function BelowFoldContent() {
                           {time}
                         </span>
                       </div>
-                      <div className="font-black text-[24px] mb-2" style={{ lineHeight: 1.5 }}>{title}</div>
+                      <h3 className="font-black text-[24px] mb-2" style={{ lineHeight: 1.5 }}>{title}</h3>
                       <p className="text-[14px]" style={{ lineHeight: 2.0, color: "var(--ink-2)" }}>{desc}</p>
                     </div>
                   </div>
@@ -383,16 +385,16 @@ export function BelowFoldContent() {
       {/* ── FAQ ──────────────────────────────────────────────── */}
       <section id="lp-faq" className="py-20" style={{ background: "var(--ink)", color: "var(--lp-cream)" }}>
         <div className="max-w-[1400px] mx-auto px-5 md:px-10">
-          <div className="lp-mono text-[11px] mb-6" style={{ color: "var(--amber-300)" }}>— FAQ</div>
+          <h2 className="lp-mono text-[11px] mb-6" style={{ color: "var(--amber-300)" }}>— FAQ</h2>
           <div className="grid md:grid-cols-2 gap-8">
             {[
-              { q: "データはどこに保存されますか?", a: "入力内容はすべてブラウザ内(localStorage)にのみ保存されます。サーバーへの送信・収集はありません。" },
-              { q: "試算モデルの根拠は?", a: "総務省家計調査・厚労省将来推計・金融庁報告書などの公開データをもとに、現実的な前提値を用いています。" },
-              { q: "途中で止めても大丈夫?", a: "入力は自動保存されます。ブラウザを閉じても続きから再開できます。" },
-              { q: "スマホでも使えますか?", a: "はい。モバイルファースト設計で、スマホ・タブレットからも快適に操作できます。" },
-            ].map(({ q, a }) => (
-              <div key={q}>
-                <div className="font-black text-[20px] mb-2">{q}</div>
+              { id: "lp-faq-data", q: "データはどこに保存されますか?", a: "入力内容はブラウザ内(localStorage)だけに保存し、サーバーには送りません。アクセス数の集計に Cloudflare Web Analytics を使っていますが、入力内容は含まれません。" },
+              { id: "lp-faq-model", q: "試算の根拠は?", a: "税と社会保険料は2026年の制度(国税庁・財務省・厚生労働省・協会けんぽの公表資料)、年金は日本年金機構が公表する今の水準で計算します。物価や運用利回りは予測ではなく、入力した前提をそのまま使います。" },
+              { id: "lp-faq-pause", q: "途中で止めても大丈夫?", a: "入力は自動保存されます。ブラウザを閉じても続きから再開できます。" },
+              { id: "lp-faq-mobile", q: "スマホでも使えますか?", a: "はい。モバイルファースト設計で、スマホ・タブレットからも快適に操作できます。" },
+            ].map(({ id, q, a }) => (
+              <div key={id} id={id} style={{ scrollMarginTop: 96 }}>
+                <h3 className="font-black text-[20px] mb-2">{q}</h3>
                 <p className="text-[14px] opacity-75" style={{ lineHeight: 2.05 }}>{a}</p>
               </div>
             ))}
@@ -436,15 +438,15 @@ export function LandingFooter() {
               <div>
                 <div className="lp-mono text-[10px] mb-3" style={{ color: "var(--amber-300)" }}>ABOUT</div>
                 <ul className="space-y-2 opacity-80">
-                  <li><a href="#">試算モデルについて</a></li>
-                  <li><a href="#">プライバシー</a></li>
-                  <li><a href="#">利用規約</a></li>
+                  <li><a href="#lp-faq-model">試算の根拠</a></li>
+                  <li><a href="#lp-faq-data">データの扱い</a></li>
+                  <li><a href={REPOSITORY_URL}>ソースコード</a></li>
                 </ul>
               </div>
               <div>
                 <div className="lp-mono text-[10px] mb-3" style={{ color: "var(--amber-300)" }}>CONTACT</div>
                 <ul className="space-y-2 opacity-80">
-                  <li>support@lifeplan.example</li>
+                  <li><a href={`${REPOSITORY_URL}/issues`}>不具合の報告・要望</a></li>
                 </ul>
               </div>
             </div>
@@ -453,7 +455,7 @@ export function LandingFooter() {
             className="mt-12 pt-6 flex flex-col md:flex-row justify-between gap-3 lp-mono text-[11px] opacity-60"
             style={{ borderTop: "1px solid rgba(253,248,239,.08)" }}
           >
-            <div>© 2026 LifePlan / Summit. All rights reserved.</div>
+            <div>© 2026 LifePlan / Summit</div>
             <div>本ツールは将来の成果を保証するものではありません。</div>
           </div>
         </div>
