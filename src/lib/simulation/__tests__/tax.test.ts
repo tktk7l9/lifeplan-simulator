@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   basicDeduction,
   calcIncomeTax,
+  calcNetIncome,
   calcRetirementAllowanceNet,
   calcSocialInsurance,
   calcTotalIncome,
@@ -123,6 +124,20 @@ describe("calcSocialInsurance", () => {
     expect(calcSocialInsurance(freelance(500), 59, 2026) - calcSocialInsurance(freelance(500), 60, 2026)).toBeCloseTo(21.504, 6);
     expect(calcSocialInsurance(freelance(3000), 39, 2026)).toBeCloseTo(96 + 21.504, 6);
     expect(calcSocialInsurance(freelance(3000), 40, 2026)).toBeCloseTo(113 + 21.504, 6);
+  });
+
+  it("uses the National Pension premium of 2027 from April 2027", () => {
+    const pension = (year: number) => calcSocialInsurance(freelance(500), 59, year) - calcSocialInsurance(freelance(500), 60, year);
+    expect(pension(2027)).toBeCloseTo(1.792 * 3 + 1.829 * 9, 6);
+    expect(pension(2028)).toBeCloseTo(1.829 * 12, 6);
+  });
+});
+
+describe("iDeCo", () => {
+  it("deducts iDeCo contributions until 69", () => {
+    const net = (age: number, idecoMonthly: number) => calcNetIncome(800, "employee", age, idecoMonthly, undefined, 2026);
+    expect(net(69, 2)).toBeGreaterThan(net(69, 0));
+    expect(net(70, 2)).toBe(net(70, 0));
   });
 });
 

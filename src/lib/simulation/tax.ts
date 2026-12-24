@@ -6,6 +6,7 @@
 //   Health insurance (協会けんぽ average 9.9%, long-term care 1.62%): https://www.kyoukaikenpo.or.jp/about/business/insurance_rate/rate_prefectures/r08/index.html
 //   Employment insurance: https://www.mhlw.go.jp/content/001692566.pdf
 //   National Pension premium: https://www.nenkin.go.jp/service/kokunen/hokenryo/hokenryo.html
+//     and, for 2027, https://www.nenkin.go.jp/service/kokunen/hokenryo/zenno.html
 //   National Health Insurance cap: https://www.mhlw.go.jp/content/12401000/001768124.pdf
 //   Employees' pension cap, raised in September of 2027, 2028 and 2029: https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000147284_00024.html
 // Later years use the same rules, except where the law already sets another amount.
@@ -59,7 +60,11 @@ const PENSION_REMUNERATION_CAP_2026 = 65;
 
 const NATIONAL_HEALTH_RATE = 0.08; // rough estimate, it differs by municipality
 const NATIONAL_HEALTH_CAP = { under40: 96, from40: 113 };
-const NATIONAL_PENSION_PREMIUM = 1.792 * 12;
+/** National Pension premium per month: 17,920 yen in fiscal 2026, 18,290 yen from April 2027 */
+const NATIONAL_PENSION_PREMIUM = { fiscal2026: 1.792, fiscal2027: 1.829 };
+
+/** iDeCo takes contributions up to this age (60 until November 2026): https://www.mhlw.go.jp/content/10600000/001773795.pdf */
+const IDECO_AGE_LIMIT = 70;
 
 const INCOME_TAX_BANDS: [number, number][] = [
   [195, 0.05], [330, 0.10], [695, 0.20], [900, 0.23], [1800, 0.33], [4000, 0.40], [Infinity, 0.45],
@@ -74,6 +79,13 @@ export function pensionRemunerationCap(year: number): number {
   const capAtYearEnd = (y: number) =>
     PENSION_REMUNERATION_CAPS.find(({ fromYear }) => y >= fromYear)?.monthly ?? PENSION_REMUNERATION_CAP_2026;
   return capAtYearEnd(year - 1) * 8 + capAtYearEnd(year) * 4;
+}
+
+/** Yearly National Pension premium; the amount changes in April */
+function nationalPensionPremium(year: number): number {
+  const { fiscal2026, fiscal2027 } = NATIONAL_PENSION_PREMIUM;
+  if (year <= 2026) return fiscal2026 * 12;
+  return year === 2027 ? fiscal2026 * 3 + fiscal2027 * 9 : fiscal2027 * 12;
 }
 
 /** Progressive income tax including the 2.1% special income tax for reconstruction */
@@ -154,7 +166,7 @@ export function calcSocialInsurance({ salary, business, insurance }: EarnedIncom
   if (insurance === "national") {
     const cap = age >= 40 ? NATIONAL_HEALTH_CAP.from40 : NATIONAL_HEALTH_CAP.under40;
     const health = Math.min(total * NATIONAL_HEALTH_RATE, cap);
-    const pension = age < 60 ? NATIONAL_PENSION_PREMIUM : 0;
+    const pension = age < 60 ? nationalPensionPremium(year) : 0;
     return Math.min(health + pension, total * 0.28);
   }
   // The company plan covers a business on the side too: premiums depend on the salary only
@@ -176,7 +188,8 @@ export function calcTakeHome(
 
   const socialInsurance = calcSocialInsurance(earned, age, year);
   const totalIncome = calcTotalIncome(earned, year);
-  const beforeBasic = totalIncome - socialInsurance - idecoMonthly * 12;
+  const ideco = age < IDECO_AGE_LIMIT ? idecoMonthly * 12 : 0;
+  const beforeBasic = totalIncome - socialInsurance - ideco;
 
   const taxableIncome = Math.max(0, beforeBasic - basicDeduction(totalIncome, year) - deductions.incomeTax);
   const incomeTax = calcIncomeTax(taxableIncome);
