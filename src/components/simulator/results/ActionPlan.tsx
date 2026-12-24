@@ -83,13 +83,15 @@ export function ActionPlan({ result, input }: Props) {
     const empType = input.employmentType ?? "employee";
     // Monthly limits from the December 2026 contribution on (https://www.mhlw.go.jp/content/10600000/001773795.pdf).
     // An employee shares 6.2 with the company's DC; a civil servant's mutual aid pension uses 0.8 of it.
-    // Part-time stays at 2.3, the limit of a dependent spouse (category 3)
-    const idecoMax = empType === "self_employed" || empType === "freelance" ? 7.5
-      : empType === "civil_servant" ? 5.4
-      : empType === "part_time" ? 2.3
+    // Part-time stays at 2.3, the limit of a dependent spouse (category 3). From 60, people who have left the
+    // National Pension can contribute up to 6.2 until 69, unless they already receive the basic pension or the iDeCo
+    const withoutCategory = curAge >= 60;
+    const idecoMax = empType === "civil_servant" ? 5.4
+      : !withoutCategory && (empType === "self_employed" || empType === "freelance") ? 7.5
+      : !withoutCategory && empType === "part_time" ? 2.3
       : Math.max(0, Math.round((6.2 - (input.corporateDCMonthly ?? 0)) * 10) / 10);
 
-    if (idecoUsed < idecoMax && curAge < 60) {
+    if (idecoUsed < idecoMax && curAge < 70) {
       const addIdeco = Math.min(idecoMax - idecoUsed, 1);
       const after = safeRun({ ...full, monthlyIdeco: idecoUsed + addIdeco });
       const delta = after != null ? after - base : null;
@@ -98,7 +100,7 @@ export function ActionPlan({ result, input }: Props) {
         priority: "中",
         icon: "💰",
         title: `iDeCoを月${addIdeco.toFixed(1)}万円増額する`,
-        description: `iDeCoは掛金が全額所得控除になるため、所得税・住民税が軽減されます。現在の掛金（月${idecoUsed}万円）から増額可能な上限は月${idecoMax}万円です。節税効果と運用益が同時に得られます。`,
+        description: `iDeCoは掛金が全額所得控除になるため、所得税・住民税が軽減されます。現在の掛金（月${idecoUsed}万円）から増額可能な上限は月${idecoMax}万円です。節税効果と運用益が同時に得られます。${withoutCategory ? "60歳からは、老齢基礎年金やiDeCoの老齢給付金をまだ受け取っていない人が対象です。" : ""}`,
         impact: delta != null ? `100歳時の資産が約+${fmt(delta)}` : "所得控除で節税+資産形成",
         impactColor: "text-emerald-700",
       });
