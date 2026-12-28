@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine,
 } from "recharts";
+import { formatAxis, niceTicks } from "./axis";
 import type { MonteCarloDataPoint } from "@/lib/simulation/types";
 
 interface Props {
@@ -16,11 +17,6 @@ interface Props {
 function fmt(v: number): string {
   if (Math.abs(v) >= 10000) return `${(v / 10000).toFixed(1)}億円`;
   return `${Math.round(v).toLocaleString("ja-JP")}万円`;
-}
-
-function fmtAxis(v: number): string {
-  if (Math.abs(v) >= 10000) return `${(v / 10000).toFixed(1)}億`;
-  return `${v}万`;
 }
 
 interface ChartPoint {
@@ -79,7 +75,7 @@ export function MonteCarloChart({ data, retirementAge, failureProbability, runs 
   useEffect(() => setIsClient(true), []);
   if (!isClient) return null;
 
-  const chartData: ChartPoint[] = data.filter((_, i) => i % 2 === 0).map((d) => ({
+  const chartData: ChartPoint[] = data.map((d) => ({
     age: d.age,
     p10: Math.max(0, d.p10),
     inner25: Math.max(0, d.p25 - d.p10),
@@ -109,6 +105,8 @@ export function MonteCarloChart({ data, retirementAge, failureProbability, runs 
   // Key stats at retirement and age 90
   const retPt = data.find((d) => d.age >= retirementAge) ?? data[Math.floor(data.length / 2)];
   const pt90 = data.find((d) => d.age >= 90) ?? data[data.length - 1];
+
+  const ticks = niceTicks(0, Math.max(...data.map((d) => d.p90)));
 
   return (
     <div className="space-y-5">
@@ -213,7 +211,7 @@ export function MonteCarloChart({ data, retirementAge, failureProbability, runs 
 
       {/* Fan chart */}
       <ResponsiveContainer width="100%" height={300}>
-        <AreaChart data={chartData} margin={{ top: 8, right: 16, left: 16, bottom: 0 }}>
+        <AreaChart data={chartData} margin={{ top: 18, right: 16, left: 16, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f5" />
           <XAxis
             dataKey="age"
@@ -226,7 +224,9 @@ export function MonteCarloChart({ data, retirementAge, failureProbability, runs 
             tickLine={false}
             axisLine={false}
             tick={{ fontSize: 11, fill: "#9ca3af" }}
-            tickFormatter={fmtAxis}
+            domain={[ticks[0], ticks[ticks.length - 1]]}
+            ticks={ticks}
+            tickFormatter={formatAxis}
             width={60}
           />
           <Tooltip content={<CustomTooltip />} />

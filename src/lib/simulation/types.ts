@@ -160,6 +160,7 @@ export interface YearlyData {
   educationCost: number;
   lifeEventCost: number;
   medicalCost: number;
+  insuranceCost?: number;        // life insurance premium
   totalExpense: number;
   netCashFlow: number;
   cumulativeAssets: number;

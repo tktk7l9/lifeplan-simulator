@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -13,6 +14,8 @@ import {
   ReferenceLine,
 } from "recharts";
 import type { YearlyData } from "@/lib/simulation/types";
+import { formatAxis, niceTicks } from "./axis";
+import { EVENT_LABEL_FONT_SIZE, placeEventLabels, type PlacedEvent } from "./eventLabels";
 
 export interface ChartAnnotation {
   age: number;
@@ -35,10 +38,28 @@ function formatManYen(value: number): string {
   return `${Math.round(value).toLocaleString("ja-JP")}万円`;
 }
 
-function formatYAxis(v: number): string {
-  if (Math.abs(v) >= 10000) return `${(v / 10000).toFixed(1)}億`;
-  if (Math.abs(v) >= 1000) return `${(v / 1000).toFixed(0)}千万`;
-  return `${v}万`;
+const MARGIN = { right: 40, left: 10, bottom: 4 };
+const Y_AXIS_WIDTH = 52;
+const LABEL_ROW_HEIGHT = 14;
+/** Used until the chart has been measured: the width on a phone */
+const NARROW_WIDTH = 300;
+
+/** The name of an event above the plot, with a thin line down to the event's own line */
+function EventLabel({ event, viewBox }: { event: PlacedEvent; viewBox?: { x?: number; y?: number } }) {
+  const x = viewBox?.x ?? 0;
+  const plotTop = viewBox?.y ?? 0;
+  const y = plotTop - 4 - event.row * LABEL_ROW_HEIGHT;
+  return (
+    <g>
+      <line x1={x} x2={x} y1={y + 2} y2={plotTop} stroke={event.color} strokeWidth={0.75} opacity={0.6} />
+      <text
+        x={x} y={y} textAnchor="middle" fill={event.color} fontSize={EVENT_LABEL_FONT_SIZE} fontWeight={600}
+        stroke="#fff" strokeWidth={3} paintOrder="stroke"
+      >
+        {event.label}
+      </text>
+    </g>
+  );
 }
 
 interface CustomTooltipProps {
@@ -78,14 +99,6 @@ function CustomTooltip({ active, payload, label, spouseAgeDiff }: CustomTooltipP
   );
 }
 
-// Find minimum value for domain
-function calcDomain(data: { 総資産: number }[]): [number, number] {
-  const min = Math.min(...data.map((d) => d.総資産));
-  const max = Math.max(...data.map((d) => d.総資産));
-  const padding = (max - min) * 0.1;
-  return [Math.floor((min - padding) / 100) * 100, Math.ceil((max + padding) / 100) * 100];
-}
-
 export function AssetChart({ data, retirementAge, annotations = [], spouseAgeDiff }: Props) {
   const chartData = data.map((d) => ({
     age: d.age,
@@ -94,18 +107,31 @@ export function AssetChart({ data, retirementAge, annotations = [], spouseAgeDif
     総資産: Math.round(d.cumulativeAssets),
   }));
 
-  const [yMin, yMax] = calcDomain(chartData);
-  const hasNegative = yMin < 0;
+  const totals = chartData.map((d) => d.総資産);
+  const ticks = niceTicks(Math.min(0, ...totals), Math.max(...totals));
+  const hasNegative = ticks[0] < 0;
 
-  // Sort annotations by age to reduce label overlap; alternate position
-  const sortedAnnotations = [...annotations].sort((a, b) => a.age - b.age);
+  // Labels go above the plot, in as many rows as this width needs to keep them apart
+  const [width, setWidth] = useState(NARROW_WIDTH);
+  const years = chartData[chartData.length - 1].age - chartData[0].age;
+  const plotWidth = width - Y_AXIS_WIDTH - MARGIN.left - MARGIN.right;
+  const events = placeEventLabels(
+    [
+      { age: retirementAge, label: "退職", color: "#b45309" },
+      ...annotations.map((a) => ({ ...a, color: a.color ?? "#64748b" })),
+    ],
+    plotWidth / years,
+  );
+  const rows = Math.max(...events.map((e) => e.row)) + 1;
+  // Upper rows are drawn first: their thin lines then pass behind the labels below
+  events.sort((a, b) => b.row - a.row);
 
   return (
     <div className="w-full h-96">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" onResize={setWidth}>
         <ComposedChart
           data={chartData}
-          margin={{ top: 16, right: 40, left: 10, bottom: 4 }}
+          margin={{ ...MARGIN, top: 6 + rows * LABEL_ROW_HEIGHT }}
         >
           <defs>
             <linearGradient id="colorSavings" x1="0" y1="0" x2="0" y2="1">
@@ -128,12 +154,13 @@ export function AssetChart({ data, retirementAge, annotations = [], spouseAgeDif
             axisLine={{ stroke: "#fde68a" }}
           />
           <YAxis
-            domain={[yMin, yMax]}
-            tickFormatter={formatYAxis}
+            domain={[ticks[0], ticks[ticks.length - 1]]}
+            ticks={ticks}
+            tickFormatter={formatAxis}
             tick={{ fontSize: 11 }}
             tickLine={false}
             axisLine={false}
-            width={52}
+            width={Y_AXIS_WIDTH}
           />
           <Tooltip
             content={(props) => (
@@ -167,37 +194,15 @@ export function AssetChart({ data, retirementAge, annotations = [], spouseAgeDif
             />
           )}
 
-          {/* Retirement line */}
-          <ReferenceLine
-            x={retirementAge}
-            stroke="#f59e0b"
-            strokeWidth={1.5}
-            strokeDasharray="5 3"
-            label={{
-              value: "退職",
-              position: "insideTopLeft",
-              fontSize: 10,
-              fill: "#d97706",
-              fontWeight: 600,
-              offset: 4,
-            }}
-          />
-
-          {/* Family & life event annotations */}
-          {sortedAnnotations.map((ann, i) => (
+          {/* Retirement, family and life events */}
+          {events.map((event) => (
             <ReferenceLine
-              key={`${ann.age}-${ann.label}`}
-              x={ann.age}
-              stroke={ann.color ?? "#94a3b8"}
-              strokeDasharray="3 3"
+              key={`${event.age}-${event.label}`}
+              x={event.age}
+              stroke={event.color}
+              strokeDasharray="4 3"
               strokeWidth={1.5}
-              label={{
-                value: ann.label,
-                position: i % 2 === 0 ? "insideTopLeft" : "insideTopRight",
-                fontSize: 9,
-                fill: ann.color ?? "#64748b",
-                fontWeight: 500,
-              }}
+              label={<EventLabel event={event} />}
             />
           ))}
 

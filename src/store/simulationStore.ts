@@ -110,8 +110,8 @@ const defaultInput: Partial<SimulationInput> = {
   useAgeBasedSpendingCurve: true,
 };
 
-/** Fill every missing field with its default so the calculator gets a complete input. */
-function toFullInput(input: Partial<SimulationInput>): SimulationInput {
+/** Fill every missing field with its default: an input stored by an older version can lack the newer ones. */
+export function toFullInput(input: Partial<SimulationInput>): SimulationInput {
   return {
     age: input.age ?? 30,
     retirementAge: input.retirementAge ?? 65,
@@ -174,7 +174,7 @@ function toFullInput(input: Partial<SimulationInput>): SimulationInput {
  * the open result and the saved simulations are recomputed from their input.
  * calculation-version.test.ts fails when the calculation changes and this does not.
  */
-export const CALCULATION_VERSION = 2;
+export const CALCULATION_VERSION = 3;
 
 function migrateStore(persisted: unknown): Partial<SimulationStore> {
   const state = (persisted ?? {}) as Partial<SimulationStore>;

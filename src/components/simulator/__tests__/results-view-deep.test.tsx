@@ -161,6 +161,16 @@ describe("ResultsView annotation branches", () => {
     });
   });
 
+  it("the analyses also work for an input stored before newer fields existed", async () => {
+    useSimulationStore.setState({ input: { age: 42, annualIncome: 650, retirementAge: 63 } });
+    useSimulationStore.getState().calculate();
+    await act(async () => { render(<ResultsView onBack={() => {}} />); });
+    await act(async () => { fireEvent.mouseDown(screen.getByRole("tab", { name: /モンテカルロ/ })); });
+    expect(await screen.findByText("90歳時")).toBeTruthy();
+    await act(async () => { fireEvent.mouseDown(screen.getByRole("tab", { name: /感度分析/ })); });
+    expect(screen.queryByText(/計算できませんでした/)).toBeNull();
+  });
+
   it("switches from the Monte Carlo tab to the sensitivity tab", async () => {
     useSimulationStore.getState().calculate();
     await act(async () => { render(<ResultsView onBack={() => {}} />); });

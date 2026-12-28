@@ -30,6 +30,6 @@ describe("CALCULATION_VERSION", () => {
       version: CALCULATION_VERSION,
       finalAssets: Math.round(finalAssets),
       retirementAssets: Math.round(retirementAssets),
-    }).toEqual({ version: 2, finalAssets: 71985, retirementAssets: 24184 });
+    }).toEqual({ version: 3, finalAssets: 71985, retirementAssets: 24184 });
   });
 });

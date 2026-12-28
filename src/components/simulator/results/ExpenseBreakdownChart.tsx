@@ -4,6 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, ReferenceLine,
 } from "recharts";
+import { formatAxis } from "./axis";
 import type { YearlyData } from "@/lib/simulation/types";
 
 interface Props {
@@ -16,6 +17,7 @@ const CATEGORIES = [
   { key: "住居費",   color: "#60a5fa" },
   { key: "教育費",   color: "#a78bfa" },
   { key: "医療費",   color: "#f87171" },
+  { key: "生命保険料", color: "#94a3b8" },
   { key: "イベント費", color: "#34d399" },
 ] as const;
 
@@ -27,6 +29,7 @@ interface ChartRow {
   住居費: number;
   教育費: number;
   医療費: number;
+  生命保険料: number;
   イベント費: number;
   _age: number;
 }
@@ -76,6 +79,7 @@ export function ExpenseBreakdownChart({ data, retirementAge }: Props) {
       住居費: Math.round(d.housingCost),
       教育費: Math.round(d.educationCost),
       医療費: Math.round(d.medicalCost),
+      生命保険料: Math.round(d.insuranceCost ?? 0),
       イベント費: Math.round(d.lifeEventCost),
       _age: d.age,
     }));
@@ -88,7 +92,7 @@ export function ExpenseBreakdownChart({ data, retirementAge }: Props) {
       <div>
         <h2 className="font-semibold text-foreground">支出内訳の変化</h2>
         <p className="text-sm text-muted-foreground mt-0.5">
-          生活費・住居費・教育費・医療費などが年齢とともにどう変わるかを示します（5歳ごと）
+          生活費・住居費・教育費・医療費・保険料などが年齢とともにどう変わるかを示します（5歳ごと）
         </p>
       </div>
 
@@ -102,7 +106,7 @@ export function ExpenseBreakdownChart({ data, retirementAge }: Props) {
       </div>
 
       <ResponsiveContainer width="100%" height={320}>
-        <BarChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 0 }} barCategoryGap="30%">
+        <BarChart data={chartData} margin={{ top: 18, right: 16, left: 8, bottom: 0 }} barCategoryGap="14%">
           <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f5" vertical={false} />
           <XAxis
             dataKey="age"
@@ -114,7 +118,7 @@ export function ExpenseBreakdownChart({ data, retirementAge }: Props) {
             tickLine={false}
             axisLine={false}
             tick={{ fontSize: 11, fill: "#9ca3af" }}
-            tickFormatter={(v) => `${v}万`}
+            tickFormatter={formatAxis}
             width={52}
           />
           <Tooltip content={<CustomTooltip />} />

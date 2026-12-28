@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSimulationStore } from "@/store/simulationStore";
+import { useState, useEffect, useMemo } from "react";
+import { toFullInput, useSimulationStore } from "@/store/simulationStore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AssetChart } from "./AssetChart";
 import { CashFlowChart } from "./CashFlowChart";
@@ -34,8 +34,9 @@ interface Props {
 
 // ─── Print-only full report ────────────────────────────────────────────────
 function PrintReport({ visible }: { visible: boolean }) {
-  const { result, input } = useSimulationStore();
+  const { result, input: storedInput } = useSimulationStore();
   if (!result) return null;
+  const input = toFullInput(storedInput);
 
   const now = new Date().toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric" });
   const retirementAge = input.retirementAge ?? 65;
@@ -270,18 +271,17 @@ function PrintReport({ visible }: { visible: boolean }) {
 }
 
 // ─── Scenario comparison ───────────────────────────────────────────────────
-function ScenarioComparison({ baseInput, baseResult }: { baseInput: Partial<SimulationInput>; baseResult: SimulationResult }) {
-  const full = baseInput as SimulationInput;
+function ScenarioComparison({ baseInput: full, baseResult }: { baseInput: SimulationInput; baseResult: SimulationResult }) {
   const conservative = runSimulation({
     ...full,
-    inflationRate: (full.inflationRate ?? 1.5) + 0.5,
+    inflationRate: full.inflationRate + 0.5,
     investmentReturnRate: Math.max(0, full.investmentReturnRate - 2),
     nisaReturnRate: Math.max(0, full.nisaReturnRate - 2),
     idecoReturnRate: Math.max(0, full.idecoReturnRate - 2),
   });
   const optimistic = runSimulation({
     ...full,
-    inflationRate: Math.max(0, (full.inflationRate ?? 1.5) - 0.5),
+    inflationRate: Math.max(0, full.inflationRate - 0.5),
     investmentReturnRate: full.investmentReturnRate + 2,
     nisaReturnRate: full.nisaReturnRate + 2,
     idecoReturnRate: full.idecoReturnRate + 2,
@@ -417,7 +417,9 @@ function SaveDialog() {
 }
 
 export function ResultsView({ onBack }: Props) {
-  const { result, input, isCalculating, calculate } = useSimulationStore();
+  const { result, input: storedInput, isCalculating, calculate } = useSimulationStore();
+  // Every tab must start from the same complete input as the main result
+  const input = useMemo(() => toFullInput(storedInput), [storedInput]);
   const [monteCarloResult, setMonteCarloResult] = useState<MonteCarloResult | null>(null);
   const [sensitivityData, setSensitivityData] = useState<SensitivityDataPoint[] | null>(null);
   const [mcLoading, setMcLoading] = useState(false);
@@ -440,19 +442,18 @@ export function ResultsView({ onBack }: Props) {
   useEffect(() => {
     if (!result) return;
     let cancelled = false;
-    const current = { ...input } as SimulationInput;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional loading-state update to start an async preload
     setMcLoading(true);
     setMonteCarloResult(null);
     import("@/lib/simulation/monteCarlo")
-      .then(({ runMonteCarlo }) => { if (!cancelled) setMonteCarloResult(runMonteCarlo(current)); })
+      .then(({ runMonteCarlo }) => { if (!cancelled) setMonteCarloResult(runMonteCarlo(input)); })
       .catch(() => {})
       .finally(() => { if (!cancelled) setMcLoading(false); });
 
     setSensLoading(true);
     setSensitivityData(null);
     import("@/lib/simulation/sensitivityAnalysis")
-      .then(({ runSensitivityAnalysis }) => { if (!cancelled) setSensitivityData(runSensitivityAnalysis(current)); })
+      .then(({ runSensitivityAnalysis }) => { if (!cancelled) setSensitivityData(runSensitivityAnalysis(input)); })
       .catch(() => {})
       .finally(() => { if (!cancelled) setSensLoading(false); });
     return () => { cancelled = true; };
@@ -746,7 +747,7 @@ export function ResultsView({ onBack }: Props) {
               <h2 className="font-semibold text-foreground">保守 / 標準 / 楽観シナリオ比較</h2>
               <p className="text-sm text-muted-foreground">インフレ率と投資リターンを変えた3ケースの結果比較</p>
             </div>
-            <ScenarioComparison baseInput={input as SimulationInput} baseResult={result} />
+            <ScenarioComparison baseInput={input} baseResult={result} />
           </TabsContent>
           <TabsContent value="montecarlo" className="p-6">
             <div className="mb-4">
