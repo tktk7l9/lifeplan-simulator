@@ -141,7 +141,7 @@ export function RetirementInsights({ result, input }: Props) {
       { label: "生活費", monthly: row.livingExpense / 12, color: "#6b7280" },
       { label: "住居費", monthly: row.housingCost / 12, color: "#60a5fa" },
       { label: "医療費", monthly: row.medicalCost / 12, color: "#f87171" },
-      { label: "保険料", monthly: (input.lifeInsurancePremiumMonthly ?? 0), color: "#fb923c" },
+      { label: "税・保険料", monthly: (row.pensionDeduction ?? 0) / 12, color: "#fb923c" },
     ];
   }
 

@@ -172,8 +172,9 @@ function toFullInput(input: Partial<SimulationInput>): SimulationInput {
 /**
  * Bump when the calculation changes: results stored in the browser were computed by the old one, so
  * the open result and the saved simulations are recomputed from their input.
+ * calculation-version.test.ts fails when the calculation changes and this does not.
  */
-const CALCULATION_VERSION = 1;
+export const CALCULATION_VERSION = 2;
 
 function migrateStore(persisted: unknown): Partial<SimulationStore> {
   const state = (persisted ?? {}) as Partial<SimulationStore>;

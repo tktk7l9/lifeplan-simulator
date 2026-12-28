@@ -648,7 +648,7 @@ describe("runSimulation: NISA taxable-account fallback", () => {
       })
     );
     expect(r.notes.some((n) => n.includes("NISA"))).toBe(true);
-    expect(r.finalAssets).toBeCloseTo(91658.2344, 4);
+    expect(r.finalAssets).toBeCloseTo(90062.7862, 4);
   });
 });
 
@@ -680,17 +680,43 @@ describe("runSimulation: public pension", () => {
     expect(at(early, 50).income).toBe(0);
     expect(at(early, 64).income).toBe(0);
     // 28 years of work (22-49), basic pension for 20-49
-    expect(at(early, 65).income).toBeCloseTo((7.0608 * 30 / 40 + (500 * 28 * 0.005481) / 12) * 12, 4);
+    const pension = (7.0608 * 30 / 40 + (500 * 28 * 0.005481) / 12) * 12;
+    expect(at(early, 65).pensionEstimate).toBeCloseTo(pension, 4);
+    // Long-term care and 30% of the per-person medical premium
+    expect(at(early, 65).pensionDeduction).toBeCloseTo(7.47 + 5.7434 * 0.3, 4);
+    expect(at(early, 65).income).toBeCloseTo(pension - at(early, 65).pensionDeduction!, 4);
+    expect(at(early, 64).pensionDeduction).toBe(0);
+    expect(early.notes.some((n) => n.includes("退職から65歳まで"))).toBe(true);
 
     const late = runSimulation(baseInput({ ...flat, retirementAge: 68 }));
     expect(at(late, 67).pensionEstimate).toBeUndefined();
     expect(at(late, 68).pensionEstimate).toBeGreaterThan(0);
+    expect(late.notes.some((n) => n.includes("退職から65歳まで"))).toBe(false);
   });
 
   it("a spouse's pension starts when the spouse turns 65", () => {
     const r = runSimulation(baseInput({ ...flat, hasSpouse: true, spouseAge: 25, spouseEmploymentType: "homemaker" }));
     expect(r.yearlyData.find((d) => d.age === 69)!.spouseIncome).toBe(0);
-    expect(r.yearlyData.find((d) => d.age === 70)!.spouseIncome).toBeCloseTo(7.0608 * 12, 4);
+    // The couple's income is low enough for half of the per-person medical premium
+    expect(r.yearlyData.find((d) => d.age === 70)!.spouseIncome).toBeCloseTo(7.0608 * 12 - 7.47 - 5.7434 * 0.5, 4);
+  });
+
+  it("a homemaker of 65 pays for long-term care only while the partner still works for a company", () => {
+    const run = (overrides: Partial<SimulationInput>) =>
+      runSimulation(baseInput({
+        ...flat, age: 60, hasSpouse: true, spouseAge: 66, spouseEmploymentType: "homemaker", spouseRetirementAge: 60, ...overrides,
+      })).yearlyData[0];
+    expect(run({}).pensionDeduction).toBeCloseTo(7.47, 4);
+    expect(run({ employmentType: "freelance" }).pensionDeduction).toBeCloseTo(7.47 + 5.7434 * 0.3, 4);
+    // From 75 everyone has a medical insurance of their own
+    expect(run({ spouseAge: 75 }).pensionDeduction).toBeCloseTo(7.47 + 5.7434 * 0.3, 4);
+  });
+
+  it("a retired person is covered by a spouse who still works for a company", () => {
+    const { yearlyData } = runSimulation(baseInput({
+      ...flat, age: 65, annualIncome: 200, hasSpouse: true, spouseAge: 55, spouseEmploymentType: "employee", spouseAnnualIncome: 400,
+    }));
+    expect(yearlyData[0].pensionDeduction).toBeCloseTo(7.47, 4);
   });
 
   it("an imported record replaces the estimate of the past years", () => {

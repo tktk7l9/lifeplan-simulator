@@ -166,7 +166,10 @@ export interface YearlyData {
   investmentAssets: number;
   savingsAssets: number;
   propertyValue?: number;
+  /** Face value of the pension of the user (public + corporate) */
   pensionEstimate?: number;
+  /** Tax and premiums already taken off the household's pensions. Missing in results saved before it was added */
+  pensionDeduction?: number;
   /** Added to savings outside netCashFlow: retirement allowance (+), down payment (−) */
   lumpSum: number;
   /** Annual return (%) applied to the investment assets this year */
