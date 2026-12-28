@@ -13,6 +13,7 @@ import {
   usableHousingLoanCredit,
   type Deductions,
 } from "./tax";
+import { calcChildAllowance } from "./childAllowance";
 import {
   addContributionYear,
   BASIC_PENSION_MONTHLY,
@@ -316,7 +317,8 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
     }
 
     const totalExpense = livingExpense + housingCost + educationCost + lifeEventCost + insuranceCost + medicalCost;
-    const totalIncome  = income + spouseIncome;
+    const childAllowance = calcChildAllowance(children.map((child) => currentAge - child.birthAge));
+    const totalIncome  = income + spouseIncome + childAllowance;
     const netCashFlow  = totalIncome - totalExpense;
 
     // ── Investment assets (monthly compounding, continues after retirement) ─────────────────────
@@ -366,7 +368,7 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
     }
 
     yearlyData.push({
-      year, age: currentAge, income, spouseIncome,
+      year, age: currentAge, income, spouseIncome, childAllowance,
       livingExpense, housingCost, educationCost, lifeEventCost, medicalCost,
       totalExpense, netCashFlow,
       cumulativeAssets,                          // actual total assets, including negative values
@@ -395,6 +397,7 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
   if (retirementAssets < 0)   notes.push("退職時点で資産がマイナスになる見込みです。早期の対策が必要です。");
   if (finalAssets < 0)         notes.push("100歳時点で資産が枯渇する見込みです。");
   if (householdPensionMonthly < 15) notes.push(`世帯年金が月${householdPensionMonthly.toFixed(1)}万円と少ない見込みです。追加の貯蓄・投資を検討してください。`);
+  if (yearlyData.some((d) => d.childAllowance)) notes.push("児童手当は2026年の制度（所得制限なし、高校生の年代まで、第3子以降は月3万円）で収入に含めています。");
   if (totalMonthlyInvestment === 0) notes.push("投資を行っていません。NISAやiDeCoの活用を検討してください。");
   if (housingType === "buy")   notes.push(`固定資産税として年間約${Math.round(propertyPrice * PROPERTY_TAX_RATE)}万円を費用計上しています。`);
   if (inflationRate >= 2.5)    notes.push(`物価上昇率${inflationRate}%は高め設定です。保守的なシナリオとして参考にしてください。`);

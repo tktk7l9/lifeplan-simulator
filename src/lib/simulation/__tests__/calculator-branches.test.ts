@@ -12,7 +12,7 @@
 import { describe, it, expect } from "vitest";
 import { runSimulation as simulate } from "../calculator";
 import { calcNetIncome, calcFreelanceOfficerNetIncome } from "../tax";
-import type { SimulationInput, ChildInfo, LifeEvent } from "../types";
+import { householdIncome, type SimulationInput, type ChildInfo, type LifeEvent } from "../types";
 
 // The deductions depend on the calendar year, so every run starts in 2026
 const YEAR = 2026;
@@ -261,6 +261,29 @@ describe("runSimulation: children's education cost branches", () => {
     const mix = mixR.yearlyData.reduce((s, y) => s + y.educationCost, 0);
     expect(mix).toBeGreaterThan(pub);
     expect(mix).toBeLessThan(priv);
+  });
+
+  it("the child allowance is part of the household income, also after retirement", () => {
+    const r = runSimulation(baseInput({ retirementAge: 40, children: [child()] }));
+    const at = (age: number) => r.yearlyData.find((d) => d.age === age)!;
+    expect(at(30).childAllowance).toBe(18);
+    expect(at(45).childAllowance).toBe(12);
+    expect(at(49).childAllowance).toBe(0);
+    for (const d of r.yearlyData) expect(d.netCashFlow).toBeCloseTo(householdIncome(d) - d.totalExpense, 6);
+    expect(r.notes.some((n) => n.includes("児童手当"))).toBe(true);
+  });
+
+  it("the note on the child allowance appears only when some is paid", () => {
+    const mentioned = (children: ChildInfo[]) =>
+      runSimulation(baseInput({ children })).notes.some((n) => n.includes("児童手当"));
+    expect(mentioned([])).toBe(false);
+    expect(mentioned([child({ birthAge: 10 })])).toBe(false);
+  });
+
+  it("a result saved before the child allowance counts as having none", () => {
+    const { childAllowance, ...old } = runSimulation(baseInput({ children: [child()] })).yearlyData[0];
+    expect(childAllowance).toBe(18);
+    expect(householdIncome(old)).toBe(old.income + old.spouseIncome);
   });
 
   it("dependent deductions for ages 16-18 and 19-22 apply (reflected in take-home pay)", () => {
