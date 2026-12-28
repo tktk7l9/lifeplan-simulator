@@ -119,7 +119,7 @@ export function basicDeduction(totalIncome: number, year: number): number {
   return 62 + (totalIncome <= 132 ? 37 : 0);
 }
 
-function residentBasicDeduction(totalIncome: number): number {
+export function residentBasicDeduction(totalIncome: number): number {
   if (totalIncome > 2500) return 0;
   if (totalIncome > 2450) return 15;
   if (totalIncome > 2400) return 29;

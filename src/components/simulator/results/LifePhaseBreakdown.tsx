@@ -1,6 +1,6 @@
 "use client";
 
-import type { YearlyData } from "@/lib/simulation/types";
+import { householdIncome, type YearlyData } from "@/lib/simulation/types";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -37,7 +37,7 @@ function fmtSigned(v: number): { text: string; cls: string } {
 }
 
 function calcPhase(rows: YearlyData[]) {
-  const totalIncome = rows.reduce((s, r) => s + r.income + r.spouseIncome, 0);
+  const totalIncome = rows.reduce((s, r) => s + householdIncome(r), 0);
   const totalExpense = rows.reduce((s, r) => s + r.totalExpense, 0);
   const netCF = totalIncome - totalExpense;
   return { totalIncome, totalExpense, netCF, avgAnnualCF: rows.length > 0 ? netCF / rows.length : 0 };

@@ -1,4 +1,4 @@
-import type { SimulationInput, MonteCarloResult, MonteCarloDataPoint } from "./types";
+import { householdIncome, type SimulationInput, type MonteCarloResult, type MonteCarloDataPoint } from "./types";
 import { runSimulation, SAVINGS_INTEREST_RATE } from "./calculator";
 
 /** Number of simulated futures. The landing page and the README state this number. */
@@ -74,7 +74,7 @@ export function runMonteCarlo(
       const isRetired = base.age >= input.retirementAge;
 
       // Same income/expenses as base simulation
-      const totalIncome = base.income + base.spouseIncome;
+      const totalIncome = householdIncome(base);
       const totalExpense = base.totalExpense;
       const netCashFlow = totalIncome - totalExpense;
 

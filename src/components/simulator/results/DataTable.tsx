@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, Fragment } from "react";
-import type { YearlyData, SimulationInput, LifeEventType } from "@/lib/simulation/types";
+import { householdIncome, type YearlyData, type SimulationInput, type LifeEventType } from "@/lib/simulation/types";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -209,7 +209,8 @@ export function DataTable({ data, input }: Props) {
                 (phase === "retired" && row.age === retirementAge) ||
                 (phase === "pension" && row.age === pensionAge);
               const cf = fmtSigned(row.netCashFlow);
-              const totalIncome = row.income + row.spouseIncome;
+              const totalIncome = householdIncome(row);
+              const childAllowance = row.childAllowance ?? 0;
 
               const rowBg = isNegativeCF
                 ? "bg-red-50/70"
@@ -269,9 +270,13 @@ export function DataTable({ data, input }: Props) {
                       )}>
                         {fmt(totalIncome)}
                       </span>
-                      {row.spouseIncome > 0 && (
+                      {(row.spouseIncome > 0 || childAllowance > 0) && (
                         <span className="block text-[10px] text-muted-foreground">
-                          本人{fmt(row.income)} / 配偶者{fmt(row.spouseIncome)}
+                          {[
+                            `本人${fmt(row.income)}`,
+                            row.spouseIncome > 0 && `配偶者${fmt(row.spouseIncome)}`,
+                            childAllowance > 0 && `児童手当${fmt(childAllowance)}`,
+                          ].filter(Boolean).join(" / ")}
                         </span>
                       )}
                     </td>

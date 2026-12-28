@@ -13,6 +13,8 @@ import {
   usableHousingLoanCredit,
   type Deductions,
 } from "./tax";
+import { calcChildAllowance } from "./childAllowance";
+import { calcPensionDeductions, type Pensioner } from "./pensionTakeHome";
 import {
   addContributionYear,
   BASIC_PENSION_MONTHLY,
@@ -59,6 +61,11 @@ function calcChildEducationCost(child: ChildInfo, parentAge: number): number {
     return (getEducationCost(childAge, "public") + getEducationCost(childAge, "private")) / 2;
   }
   return getEducationCost(childAge, child.educationPath);
+}
+
+/** A pensioner under 75 with less than 1.8M yen a year is a dependent of a partner in a company insurance */
+function isCoveredByPartner(age: number, pension: number, partnerInCompanyInsurance: boolean): boolean {
+  return partnerInCompanyInsurance && age < 75 && pension < 180;
 }
 
 // ── Mortgage payment (PMT) ────────────────────────────────────────────────
@@ -215,16 +222,23 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
 
     // Post-retirement income (work + pension)
     let pensionEstimate: number | undefined;
+    const pensioners: Pensioner[] = [];
     if (isRetired) {
       if (postRetirementIncomeMonthly > 0 && currentAge <= postRetirementIncomeUntilAge) {
         income += calcNetIncome(postRetirementIncomeMonthly * 12, "part_time", currentAge, 0, undefined, year);
       }
-      // Public pension from 65 (counted at face value since the public pension deduction makes it roughly
-      // tax-free), corporate pension / defined benefit pension from retirement
+      // Public pension from 65, corporate pension / defined benefit pension from retirement.
+      // Tax and insurance premiums are taken off below from 65; a corporate pension before that stays at face value
       const publicPension = currentAge >= PENSION_START_AGE ? calcPensionMonthly(contributions) * 12 : 0;
       const pension = publicPension + corporatePensionMonthly * 12;
       if (pension > 0) pensionEstimate = pension;
       income += pension;
+      if (currentAge >= PENSION_START_AGE) {
+        pensioners.push({
+          age: currentAge, pension,
+          isDependent: isCoveredByPartner(currentAge, pension, spouseWorks && isEmployeeType(spouseEmploymentType)),
+        });
+      }
     }
 
     // Retirement allowance (lump sum in the retirement year) and down payment go straight to savings
@@ -244,6 +258,18 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
       );
     } else if (hasSpouse && isSpouseRetired && spouseCurrentAge! >= PENSION_START_AGE) {
       spouseIncome = calcSpousePensionMonthly() * 12;
+      pensioners.push({
+        age: spouseCurrentAge!, pension: spouseIncome,
+        isDependent: isCoveredByPartner(spouseCurrentAge!, spouseIncome, !isRetired && inEmployeesPension),
+      });
+    }
+
+    // Tax, medical and long-term care insurance on the pensions
+    const pensionDeductions = calcPensionDeductions(pensioners, year);
+    const pensionDeduction = pensionDeductions.reduce((sum, d) => sum + d, 0);
+    if (isRetired && currentAge >= PENSION_START_AGE) income -= pensionDeductions[0];
+    if (hasSpouse && isSpouseRetired && spouseCurrentAge! >= PENSION_START_AGE) {
+      spouseIncome -= pensionDeductions[pensionDeductions.length - 1];
     }
 
     // ── NISA cap check and dynamically blended return ─────────────────────
@@ -316,7 +342,8 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
     }
 
     const totalExpense = livingExpense + housingCost + educationCost + lifeEventCost + insuranceCost + medicalCost;
-    const totalIncome  = income + spouseIncome;
+    const childAllowance = calcChildAllowance(children.map((child) => currentAge - child.birthAge));
+    const totalIncome  = income + spouseIncome + childAllowance;
     const netCashFlow  = totalIncome - totalExpense;
 
     // ── Investment assets (monthly compounding, continues after retirement) ─────────────────────
@@ -366,13 +393,13 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
     }
 
     yearlyData.push({
-      year, age: currentAge, income, spouseIncome,
+      year, age: currentAge, income, spouseIncome, childAllowance,
       livingExpense, housingCost, educationCost, lifeEventCost, medicalCost,
       totalExpense, netCashFlow,
       cumulativeAssets,                          // actual total assets, including negative values
       investmentAssets: Math.max(0, investmentAssets),
       savingsAssets: Math.max(0, savingsAssets), // for display (floored at 0)
-      propertyValue, pensionEstimate,
+      propertyValue, pensionEstimate, pensionDeduction,
       lumpSum, investmentReturnRate: effectiveBlendedRate,
     });
   }
@@ -392,9 +419,14 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
   notes.push(pensionRecord
     ? "公的年金は、読み込んだねんきんネットの加入記録に今後の加入分を足して計算しています。"
     : "公的年金の過去の加入分は、20歳から国民年金、会社員・公務員は22歳から厚生年金に加入し、収入は昇給率でさかのぼって推計しています。");
+  notes.push("65歳からの年金は、所得税・住民税と、全国平均で見積もった医療・介護の保険料を引いた手取りで計算しています。");
+  if (retirementAge < PENSION_START_AGE) {
+    notes.push("退職から65歳までの国民健康保険と国民年金の保険料は含めていません。退職の翌年は前の年の収入をもとに計算されるため、高くなることがあります。");
+  }
   if (retirementAssets < 0)   notes.push("退職時点で資産がマイナスになる見込みです。早期の対策が必要です。");
   if (finalAssets < 0)         notes.push("100歳時点で資産が枯渇する見込みです。");
   if (householdPensionMonthly < 15) notes.push(`世帯年金が月${householdPensionMonthly.toFixed(1)}万円と少ない見込みです。追加の貯蓄・投資を検討してください。`);
+  if (yearlyData.some((d) => d.childAllowance)) notes.push("児童手当は2026年の制度（所得制限なし、高校生の年代まで、第3子以降は月3万円）で収入に含めています。");
   if (totalMonthlyInvestment === 0) notes.push("投資を行っていません。NISAやiDeCoの活用を検討してください。");
   if (housingType === "buy")   notes.push(`固定資産税として年間約${Math.round(propertyPrice * PROPERTY_TAX_RATE)}万円を費用計上しています。`);
   if (inflationRate >= 2.5)    notes.push(`物価上昇率${inflationRate}%は高め設定です。保守的なシナリオとして参考にしてください。`);

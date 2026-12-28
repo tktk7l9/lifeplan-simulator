@@ -11,7 +11,7 @@ import {
   Legend,
   ReferenceLine,
 } from "recharts";
-import type { YearlyData } from "@/lib/simulation/types";
+import { householdIncome, type YearlyData } from "@/lib/simulation/types";
 
 interface Props {
   data: YearlyData[];
@@ -57,7 +57,7 @@ export function CashFlowChart({ data, retirementAge }: Props) {
     .filter((d) => d.age % 5 === 0 || d.age === data[0]?.age)
     .map((d) => ({
       age: d.age,
-      収入: Math.round(d.income + d.spouseIncome),
+      収入: Math.round(householdIncome(d)),
       支出: Math.round(d.totalExpense),
     }));
 

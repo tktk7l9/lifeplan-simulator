@@ -364,6 +364,9 @@ export function BasicInfoStep({ onNext }: Props) {
         {/* Children details */}
         {childrenValue.length > 0 && (
           <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              児童手当（高校生の年代まで、第3子以降は月3万円）は、自動で収入に入れて計算します。
+            </p>
             {childrenValue.map((child, index) => (
               <div
                 key={child.id}

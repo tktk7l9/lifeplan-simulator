@@ -153,6 +153,8 @@ export interface YearlyData {
   age: number;
   income: number;
   spouseIncome: number;
+  /** Child allowance (児童手当). Missing in results saved before it was added */
+  childAllowance?: number;
   livingExpense: number;
   housingCost: number;
   educationCost: number;
@@ -164,11 +166,19 @@ export interface YearlyData {
   investmentAssets: number;
   savingsAssets: number;
   propertyValue?: number;
+  /** Face value of the pension of the user (public + corporate) */
   pensionEstimate?: number;
+  /** Tax and premiums already taken off the household's pensions. Missing in results saved before it was added */
+  pensionDeduction?: number;
   /** Added to savings outside netCashFlow: retirement allowance (+), down payment (−) */
   lumpSum: number;
   /** Annual return (%) applied to the investment assets this year */
   investmentReturnRate: number;
+}
+
+/** Everything the household receives in the year, except lump sums */
+export function householdIncome({ income, spouseIncome, childAllowance = 0 }: YearlyData): number {
+  return income + spouseIncome + childAllowance;
 }
 
 export interface MonteCarloDataPoint {
