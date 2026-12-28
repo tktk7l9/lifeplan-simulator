@@ -11,6 +11,7 @@ import {
   Legend,
   ReferenceLine,
 } from "recharts";
+import { formatAxis } from "./axis";
 import { householdIncome, type YearlyData } from "@/lib/simulation/types";
 
 interface Props {
@@ -66,9 +67,9 @@ export function CashFlowChart({ data, retirementAge }: Props) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
+          margin={{ top: 18, right: 20, left: 10, bottom: 0 }}
           barGap={2}
-          barCategoryGap="30%"
+          barCategoryGap="14%"
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#fde68a" />
           <XAxis
@@ -78,10 +79,7 @@ export function CashFlowChart({ data, retirementAge }: Props) {
             tickLine={false}
           />
           <YAxis
-            tickFormatter={(v) => {
-              if (v >= 1000) return `${Math.round(v / 100) / 10}千万`;
-              return `${v}万`;
-            }}
+            tickFormatter={formatAxis}
             tick={{ fontSize: 11 }}
             tickLine={false}
             axisLine={false}
@@ -93,9 +91,11 @@ export function CashFlowChart({ data, retirementAge }: Props) {
             )}
           />
           <ReferenceLine
-            x={retirementAge}
-            stroke="#f59e0b"
-            strokeDasharray="4 4"
+            x={chartData.find((d) => d.age >= retirementAge)?.age}
+            stroke="#d97706"
+            strokeDasharray="6 3"
+            strokeWidth={1.5}
+            label={{ value: "退職", position: "top", fontSize: 10, fill: "#b45309" }}
           />
           <Bar dataKey="収入" fill="#f59e0b" radius={[4, 4, 0, 0]} />
           <Bar dataKey="支出" fill="#f87171" radius={[4, 4, 0, 0]} />

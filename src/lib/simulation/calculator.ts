@@ -394,7 +394,7 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
 
     yearlyData.push({
       year, age: currentAge, income, spouseIncome, childAllowance,
-      livingExpense, housingCost, educationCost, lifeEventCost, medicalCost,
+      livingExpense, housingCost, educationCost, lifeEventCost, medicalCost, insuranceCost,
       totalExpense, netCashFlow,
       cumulativeAssets,                          // actual total assets, including negative values
       investmentAssets: Math.max(0, investmentAssets),
@@ -431,6 +431,10 @@ export function runSimulation(input: SimulationInput, startYear: number = curren
   if (housingType === "buy")   notes.push(`固定資産税として年間約${Math.round(propertyPrice * PROPERTY_TAX_RATE)}万円を費用計上しています。`);
   if (inflationRate >= 2.5)    notes.push(`物価上昇率${inflationRate}%は高め設定です。保守的なシナリオとして参考にしてください。`);
   if (nisaCapHit) notes.push("NISA生涯投資枠(1800万円)に達したため、超過分は課税口座(税引後リターン)での運用として計算しています。");
+  if (monthlyInvestment > 0 || nisaCapHit) {
+    // https://www.mhlw.go.jp/content/12401000/001759824.pdf
+    notes.push("75歳以上の医療保険料には、特定口座の配当や売却益も数えられるようになります（2026年5月に成立、厚生労働省の案では2029年8月から。NISAは対象外）。この計算には含めていません。");
+  }
   if (finalAssets > retirementAssets * 5 && retirementAssets > 0) {
     notes.push("100歳時点の資産が退職時の5倍を超えています。運用リターンの前提が高すぎる可能性があります。実質リターン(インフレ控除後)でのご確認をお勧めします。");
   }
